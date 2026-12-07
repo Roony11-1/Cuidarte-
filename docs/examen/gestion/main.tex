@@ -1,0 +1,299 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\setmainfont{Arial}
+\setlength{\parskip}{0.5cm}
+\setlength{\parindent}{0pt}
+\usepackage{geometry}
+\usepackage{setspace}
+
+\usepackage{microtype}
+\sloppy
+
+\geometry{margin=2.5cm}
+\onehalfspacing
+
+\newcommand{\requisito}[3][]
+{%
+    \ifx&#1&%
+        % Sin título: solo se muestra el "Después" (versión actual)
+        \item #3%
+    \else
+        % Con título: encabezado + comparación Antes/Después
+        \item \textbf{#1}
+        \begin{itemize}
+            \item \textbf{Antes (ERS 1.1):} #2
+            \item \textbf{Después (ERS 2.0):} #3
+        \end{itemize}
+    \fi
+}
+
+\newcommand{\invtest}[5]
+{%
+    \item \textbf{#1}
+    \begin{itemize}
+        \item \textbf{Requisito ERS 2.0 e Incidente v1.1:} #2
+        \item \textbf{Razonamiento y técnica del test:} #3
+        \item \textbf{Mecanismo de validación (Aserciones):} #4
+        \item \textbf{Impacto / Ajuste para Cuidarte+ v2.0:} #5
+    \end{itemize}
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+
+    \vspace*{2cm}
+
+    {\Large Duoc UC\par}
+
+    \vspace{2cm}
+
+    {\Huge\textbf{Examen Transversal}\par}
+
+    \vspace{0.5cm}
+
+    {\LARGE Plan de trabajo y gestión de pruebas\par}
+
+    \vspace{2cm}
+
+    {\Large Proyecto Cuidarte+\par}
+
+    \vfill
+
+    \begin{flushleft}
+        \textbf{Asignatura:} Seguridad y calidad en el desarrollo de software\\[0.4cm]
+        \textbf{Sección:} [\textbf{002D}]\\[0.4cm]
+        \textbf{Integrantes:}\\
+            Braulio Levio, Benjamín Ojeda, Sebastián Ferrando, Génesis Valdebenito y Ricardo Sánchez\\[0.4cm]
+        \textbf{Docente:} [Fabrizio Bravo]
+    \end{flushleft}
+
+    \vfill
+
+    {\large Santiago, Chile\\
+    \today\par}
+
+\end{titlepage}
+
+\newpage
+
+\section{Introducción}
+
+El presente documento tiene como propósito establecer una planificación
+de trabajo que permita organizar y coordinar los esfuerzos del equipo
+durante el desarrollo del examen transversal.
+
+Para ello, se identificarán las actividades necesarias, los objetivos
+que se pretenden alcanzar y los artefactos que deberán elaborarse como
+parte del proceso. Esta propuesta busca servir como una guía de trabajo
+inicial, abierta a modificaciones y acuerdos entre los integrantes del
+equipo, y no como una planificación definitiva o incuestionable.
+
+\newpage
+
+\section{Cambios en el proyecto}
+Como se mencionó, para la entrega del examen, se actualizó el documento ERS, código fuente.
+
+Particularmente aquí esta lo que mencionó Fabrizio
+\subsection{Cambios de la versión 1.1 a 2.0}
+\begin{itemize}
+    \renewcommand{\labelitemi}{°}
+    \item Se actualizó la versión del documento, desde la \textbf{1.1} a \textbf{2.0}, modificando el \textbf{alcance}
+    \item Funcionalidades agregadas
+    \begin{itemize}
+        \item \textbf{Gestión de documentos por examen}
+        \begin{itemize}
+            \item \textbf{Antes (ERS 1.1):} Cada examen permitía asociar un único documento al momento de subir, pero podría tener más.
+            \item \textbf{Después (ERS 2.0):} Se permite subir hasta \textbf{10 documentos} por examen. Además, el listado de exámenes muestra la cantidad de documentos asociados.
+        \end{itemize}
+
+        \item \textbf{Búsqueda y visualización de pacientes}
+        \begin{itemize}
+            \item \textbf{Antes (ERS 1.1):} Se mostraba una lista con todos los pacientes siendo una funcionalidad pública.
+            \item \textbf{Después (ERS 2.0):} Se rediseña la pantalla de pacientes, incorporando un filtro mediante el \textbf{RUT}. Al seleccionar un paciente, se muestra su ficha y los exámenes asociados. Esta funcionalidad queda restringida a \textbf{médicos y administradores}.
+        \end{itemize}
+        \item \textbf{Cambios}
+        \begin{itemize}
+            \item Cambió en el comportamiento de pacientes, exámenes y documentos, por lo que hay que ver los tiempos de respuesta.
+        \end{itemize}
+    \end{itemize}
+\end{itemize}
+
+\subsection{Restricciones a tener en cuenta}
+\begin{itemize}
+    \item Los documentos deben estar controlados, por lo que no deberían ser de fácil acceso
+    \item El sistema debe usar TLS entre backend y bd
+    \item Hashing de contraseñas especificamente con bcrypt
+    \item Se requiere una contraseña segura, por defecto; 12 caracteres, mayúsculas, minúsculas, número y símbolo
+    \item Interfaz responsiva
+\end{itemize}
+
+\subsection{Cambios en el documento}
+Aqui voy a listar el código del requisito, el antes y el después solo si tuvo cambios. Si el requisito es nuevo solo saldrá el contenido nuevo.
+
+Dentro de los que cambia la manera de expresarlo estan:
+
+\subsubsection{Requisitos funcionales}
+
+\begin{itemize}
+  \requisito[RF-2.2 Registro de usuarios (Nuevo requisito)]
+    {\textit{No existía en la versión anterior}}
+    {Un usuario médico o administrador puede buscar a un paciente para identificar si está registrado}
+
+  \requisito[RF-2.3 a RF-2.8 Registro de usuarios (Renumeración)]
+    {Correspondían previamente a los requisitos RF-2.2 a RF-2.7}
+    {Mantienen exactamente la misma redacción, tipo y prioridad; solo se desplaza su correlativo en +1 tras insertar el nuevo RF-2.2}
+\end{itemize}
+
+\subsubsection{Versiones del stack}
+
+Estas no sufrieron cambio alguno, pero las listare de igual manera
+
+\begin{itemize}
+    \item Frontend
+    \begin{itemize}
+        \item React: \textbf{v19.1.1}
+        \item Material UI: \textbf{v7.3.4}
+        \item Tailwind: \textbf{v3.4.14}
+        \item Axios: \textbf{1.13.1}
+    \end{itemize}
+    \item Backend
+    \begin{itemize}
+        \item Express: \textbf{v4.19.2}
+        \item PG: \textbf{V8.12.0}
+        \item Jsonwebtoken: \textbf{v9.0.2}
+        \item CORS: \textbf{v2.8.5}
+    \end{itemize}
+\end{itemize}
+
+\newpage
+
+\section{Tareas a completar}
+
+\subsection{Quitar @Disabled de las pruebas de JUnit}
+Debido que ya teniamos tanteada la versión 1.1 del proyecto, se desactivaron pruebas que iban a fallar si o si, con el fin de que el pipeline corriera de inicio a fin.
+
+Ahora queremos probar el código asi que hay que primero quitar los @Disabled para activar todos los casos de uso.
+
+\subsection{Ejecutar las pruebas de regresión}
+Actualizar el repositorio con el código fuente \textbf{v2.0}
+
+Aqui no es necesario correr el pipeline, podemos validar los casos con \textbf{mvn clean test} localmente solo teniendo maven instalado.
+
+Hay que válidar los resultados, si falla una prueba es porque no se cumple un requisito o porque a la misma le falta mantenimiento (Actualizarla), \textbf{¿Cómo lo distinguimos?} dependiendo de la excepcion que lance \textbf{JUnit}
+
+\begin{itemize}
+    \item NoSuchElementException ó TimeoutException: Lo más probable es que falla al realizar el flujo y hay que darle mantenimiento a las pruebas.
+    \item AssertionError: Se lanza cuando los assert no cumplen la condición (por lo que esta válidando que no cumple).
+\end{itemize}
+
+Las pruebas ejecutadas en Selenium tenemos lo siguiente:
+
+\subsection{Inventario técnico de clases de prueba automatizadas (JUnit 5 + Selenium)}
+
+Las suites implementadas en \texttt{io.github.roony11\_1.tests} siguen un patrón híbrido de caja gris: utilizan \texttt{ApiClient} y DAOs directos a PostgreSQL (\texttt{UsuarioDao}, \texttt{PacienteDao}, \texttt{DocumentoExamenDao}) para verificar persistencia, seguridad e integridad sin depender de datos previos, combinados con Selenium WebDriver para validar flujos reales en la interfaz.
+
+\newpage
+
+\begin{itemize}
+    \invtest{1. \texttt{AislamientoInformacionTest} (VIS-PF-001)}
+        {RF-2.2 (nuevo), RF-4.1, RB-1, NFR-SEG-4 $\cdot$ Incidente asociado: \textbf{INC-DIN-06} (Crítica).}
+        {Crea dinámicamente dos exámenes vía API (uno para el paciente 1 y otro para el paciente 2) en \texttt{@BeforeEach} para aislar la prueba de los datos semilla y limpia en \texttt{@AfterEach}. Evalúa prevención de IDOR y control de acceso en la búsqueda por RUT.}
+        {Comprueba HTTP \texttt{200} en el examen propio, HTTP \texttt{404} (ocultando existencia) en el examen ajeno, y en el método \texttt{consultaPacientePorRutRequiereToken} (actualmente \texttt{@Disabled}) verifica HTTP \texttt{401/403} sin token y HTTP \texttt{200} con token de médico.}
+        {\textbf{Quitar \texttt{@Disabled}} para validar el cierre de INC-DIN-06 y agregar una aserción con token de \texttt{paciente} esperando HTTP \texttt{403}, ya que la v2.0 restringe la búsqueda por RUT solo a médicos y administradores.}
+
+    \invtest{2. \texttt{ContraseñaEncriptadaTest} (AUT-PF-001)}
+        {RF-2.1, NFR-SEG-2 $\cdot$ Incidente asociado: \textbf{INC-DIN-01} (Crítica).}
+        {Aplica verificación de caja blanca sobre la base de datos: registra un usuario único mediante la interfaz y consulta directamente la columna \texttt{contrasena} en PostgreSQL mediante \texttt{UsuarioDao} para descartar almacenamiento en texto plano.}
+        {Verifica que \texttt{contrasenaBD != passwordOriginal} y valida el formato estándar de hash mediante expresión regular \texttt{\^{}\textbackslash\$2[aby]\textbackslash\$\textbackslash d\{2\}\textbackslash\$.\{53\}\$} (\texttt{bcrypt}).}
+        {\textbf{Quitar \texttt{@Disabled}} si la v2.0 implementó \texttt{bcrypt} y actualizar el generador de contraseñas del test para cumplir la nueva política de seguridad (mínimo 12 caracteres, mayúscula, minúscula, número y símbolo) más RUT obligatorio.}
+
+    \invtest{3. \texttt{RegistroTest} (AUT-PF-001 / AUT-PF-002)}
+        {RF-2.1 $\cdot$ Sin incidente en v1.1 (Pasó).}
+        {Valida el flujo End-to-End de auto-registro público desde el navegador (Selenium), esperando redirección a \texttt{/login} y confirmando la persistencia real en la tabla \texttt{usuarios} mediante \texttt{UsuarioDao}.}
+        {Comprueba redirección exitosa de URL y retorno \texttt{true} en \texttt{usuarios.existsByNombreUsuario(...)}.}
+        {\textbf{Actualizar formulario E2E:} En la v2.0 el \textbf{RUT pasó a ser obligatorio} y cambió su validación; se debe incorporar el ingreso de RUT válido en \texttt{registrar(...)} y añadir casos negativos para RUT inválido/ausente.}
+
+    \invtest{4. \texttt{PruebaRBAC} (GUS-PF-003)}
+        {RF-2.6 (antes RF-2.5), RB-1, NFR-SEG-4 $\cdot$ Sin incidente en v1.1 (Pasó).}
+        {Aplica defensa en profundidad (doble capa): valida primero el bloqueo en la API REST (\texttt{GET /usuarios}) y luego en la vista protegida (\texttt{/usuarios}) con Selenium, contrastando un control negativo (paciente) contra un control positivo (administrador) para evitar falsos positivos.}
+        {Exige HTTP \texttt{403} + mensaje \texttt{"No autorizado"} y ausencia de datos sensibles en el DOM para el paciente; exige HTTP \texttt{200} y renderizado de \texttt{"Gestión de Usuarios"} para el administrador.}
+        {\textbf{Ampliar aserción positiva:} Verificar en el cuerpo JSON de \texttt{GET /usuarios} y en la tabla UI que se muestre la \textbf{nueva columna/etiqueta de rol} de cada usuario incorporada en la v2.0.}
+
+    \invtest{5. \texttt{ExamenesTest} (GEM-PF-001)}
+        {RF-3.1, RF-4.3 $\cdot$ Incidente asociado: \textbf{INC-DIN-02} (Media).}
+        {Combina automatización UI (selección en componentes Material UI, carga en dropzone) con verificación en PostgreSQL (\texttt{DocumentoExamenDao}). Usa un examen previo de referencia (\texttt{ultimoExamenId}) para identificar el registro recién insertado.}
+        {Valida creación con PDF de 218 B (\texttt{contarDocumentos == 1}) y comprueba el rechazo de un PDF de 11 MB (\texttt{contarDocumentos == 0}). Mantiene tests \texttt{@Disabled} para \texttt{.doc} y \texttt{.ppt}.}
+        {\textbf{Reemplazar regla de formatos:} En v2.0 \textbf{solo se permiten archivos PDF} (hasta 10 por examen). Eliminar los tests de DOC/PPT, agregar test que rechace JPG/PNG, probar carga de hasta 10 PDFs (y rechazo del \#11) y validar la nueva columna de conteo de documentos.}
+
+    \invtest{6. \texttt{EliminacionExamenTest} (GEM-PF-003)}
+        {RF-3.3, RF-5.1 $\cdot$ Incidente asociado: \textbf{INC-DIN-03} (Alta).}
+        {Usa un examen objetivo y un examen ``testigo'' en el listado para evitar falsos positivos por carga lenta de React (5 s de delay). Contrasta el estado de las tablas \texttt{examen\_medico}, \texttt{documentos\_examen} y \texttt{auditoria} antes y después de \texttt{DELETE /examenes/:id}.}
+        {Mantiene un test activo que documenta el borrado físico actual (\texttt{assertFalse(dao.existeExamen)}) y otro \texttt{@Disabled} (\texttt{eliminacionLogicaConservaExamenYDocumentos}) que exige conservar registros en BD ocultándolos del listado.}
+        {Ejecutar como regresión: si la v2.0 corrigió INC-DIN-03, invertir los tests activando \texttt{eliminacionLogicaConservaExamenYDocumentos}.}
+
+    \invtest{7. \texttt{TokenJwtInvalidoTest} (GEM-PNF-002)}
+        {NFR-SEG-9, NFR-SEG-4 $\cdot$ Sin incidente en v1.1 (Pasó).}
+        {Genera y firma tokens JWT HS256 propios usando el secreto configurado en entorno para probar de forma determinista cuatro vectores de sesión inválida (ausente, malformado, firma alterada en 1 carácter y token expirado hace 1 hora) frente a un token firmado vigente como control positivo.}
+        {Exige respuesta uniforme HTTP \texttt{401} con cuerpo exacto (\texttt{"No autorizado"} / \texttt{"Token inválido"}) para los 4 vectores inválidos y HTTP \texttt{200} para los tokens válidos.}
+        {Mantener como prueba de regresión directa sin cambios estructurales.}
+
+    \invtest{8. \texttt{InyeccionSqlTest} (AUT-PNF-002)}
+        {NFR-SEG-5 $\cdot$ Sin incidente en v1.1 (Pasó).}
+        {Ejecuta 6 payloads clásicos de SQL Injection (\texttt{' OR '1'='1}, \texttt{UNION SELECT}, \texttt{DROP TABLE}, etc.) sobre el login y la búsqueda por RUT, auditando luego con \texttt{PacienteDao} que la tabla \texttt{pacientes} conserve intactos sus 20 registros.}
+        {Verifica HTTP \texttt{401} en login, HTTP \texttt{404} en búsqueda por RUT, ausencia de palabras clave de error de PostgreSQL (\texttt{syntax error}, \texttt{sqlstate}, \texttt{pg\_}) y conteo invariable de filas.}
+        {\textbf{Actualizar ruta de búsqueda por RUT:} Como en v2.0 el endpoint de búsqueda por RUT pasó a ser privado, enviar las peticiones con token de médico para probar la consulta SQL parametrizada real y no solo el rechazo de autenticación.}
+
+    \invtest{9. \texttt{XssAlmacenadoTest} (AUT-PNF-003)}
+        {NFR-SEG-5 $\cdot$ Incidente asociado: \textbf{INC-DIN-04} (Media).}
+        {Separa el problema en dos capas: almacenamiento en API/PostgreSQL (\texttt{payloadsXssEnCamposDeTexto}, actualmente \texttt{@Disabled}) y renderizado en React (\texttt{payloadsXssNoSeEjecutanEnLaUi}), inyectando \texttt{<script>alert(1)</script>} y \texttt{<img src=x onerror=alert(1)>} en campos clínicos.}
+        {En UI comprueba que los inputs muestren el texto literal, que no existan nodos \texttt{<script>/<img>} inyectados en el DOM y que no se dispare \texttt{alert(1)}. En API verifica saneamiento o rechazo HTTP \texttt{400/422}.}
+        {Adaptar el payload de creación de paciente en \texttt{cuerpoPaciente()} si la nueva validación de RUT de la v2.0 rechaza el RUT ficticio \texttt{99999999-9}, y re-habilitar el test de backend para verificar si INC-DIN-04 fue corregido.}
+
+    \invtest{10. \texttt{UsabilidadTecladoTest} (GUS-PNF-003)}
+        {NFR-USAB-1 $\cdot$ Sin incidente en v1.1 (Pasó).}
+        {Simula navegación asistida exclusiva por teclado (\texttt{Tab}, \texttt{Shift+Tab}, \texttt{Enter}, \texttt{Espacio} y flechas ARIA) a resolución \texttt{1366x768}, evaluando en cada paso mediante JavaScript que el elemento activo cumpla \texttt{:focus-visible}.}
+        {Valida tabulación lógica y foco visible en login, pestañas y tabla de pacientes, y formulario de exámenes incluyendo la zona dropzone (\texttt{tabindex="0"}).}
+        {\textbf{Mantención obligatoria de flujo:} El método \texttt{listadoPacientesNavegableConTeclado()} fallará con \texttt{TimeoutException} porque la v2.0 eliminó el listado general de pacientes; debe reescribirse para navegar el nuevo buscador por RUT y la ficha del paciente.}
+\end{itemize}
+
+\subsection{Hoja de ruta para actualizar el informe final (\texttt{ET\_02\_GRUPO\_X.pdf})}
+
+El informe de la entrega anterior cuenta con 7 secciones y debe reestructurarse a las \textbf{9 secciones} exigidas para el Examen Transversal, respetando el formato obligatorio (\textbf{títulos en Arial 14, cuerpo en Arial 11, interlineado 1.5} y portada completa). A continuación se detalla qué mantener, modificar o crear en cada apartado:
+
+\begin{itemize}
+    \item \textbf{1. Introducción:} Mantener el texto base (1.1 a 1.3), actualizando la arquitectura y flujos según la ERS 2.0 (búsqueda de pacientes por RUT restringida a médicos/administradores y carga de hasta 10 PDFs por examen). Corregir la referencia a ``seis secciones'' por \textbf{``nueve secciones''}.
+
+    \item \textbf{2. Requerimientos y Criterios de calidad:} Conservar los criterios actuales (2.1 a 2.6) y agregar la subsección \textbf{2.7 Actualización de requerimientos ERS 2.0}, documentando:
+    \begin{itemize}
+        \item \textbf{RF-2.1:} RUT obligatorio y nueva validación en el registro de usuarios.
+        \item \textbf{RF-2.2 (Nuevo):} Búsqueda de paciente por RUT restringida a médicos y administradores, junto con el desplazamiento de numeración de \textbf{RF-2.3 a RF-2.8}.
+        \item \textbf{RF-2.6 (antes RF-2.5):} Visualización del rol de cada usuario en el listado administrativo.
+        \item \textbf{RF-4.3:} Subida de hasta 10 archivos por examen \textbf{exclusivamente en formato PDF} (eliminando JPG/PNG) e incorporación de columna con cantidad de documentos.
+        \item \textbf{Restricciones técnicas v2.0:} Conexión cifrada TLS entre backend y PostgreSQL, hashing de contraseñas con \texttt{bcrypt}, política de contraseña segura (12 caracteres, mayúscula, minúscula, número y símbolo), control de acceso a documentos e interfaz responsiva.
+    \end{itemize}
+
+    \item \textbf{3. Plan de pruebas:} Incorporar explícitamente las \textbf{pruebas de regresión} en la estrategia (3.1) y tipos de prueba (3.4). Actualizar el Riesgo \textbf{R-08} y los criterios de aceptación (3.5) para reflejar la regla de solo PDF (hasta 10 archivos) y ajustar el cronograma a esta iteración.
+
+    \item \textbf{4. Casos de prueba y Matriz de trazabilidad:}
+    \begin{itemize}
+        \item \textbf{Actualizar casos existentes:} \texttt{AUT-PF-001} (RUT obligatorio y contraseña de 12 caracteres), \texttt{GUS-PF-003} (columna de rol en listado de usuarios), \texttt{GEM-PF-001} (solo PDF, rechazo de JPG/PNG), \texttt{VIS-PF-001} (búsqueda por RUT privada) y \texttt{AUT-PNF-001} / \texttt{GEM-PNF-001} (nuevos tiempos de respuesta).
+        \item \textbf{Crear casos nuevos:} Validación de RUT inválido/ausente en registro, límite de 10 PDFs vs. rechazo del archivo número 11, columna de conteo de documentos en exámenes y flujo de búsqueda por RUT + ficha clínica.
+        \item \textbf{Matriz de trazabilidad (4.5):} Actualizar los códigos de requerimientos desplazados (\texttt{RF-2.2}, \texttt{RF-2.6}, etc.) y enlazar los casos nuevos.
+    \end{itemize}
+
+    \item \textbf{5. Ejecución de pruebas:} Reemplazar el 100\,\% de las tablas, capturas y gráficos por los resultados obtenidos al ejecutar el pipeline de GitHub Actions sobre el código \textbf{v2.0} (regresión, casos nuevos, SonarQube, OWASP ZAP y JMeter), detallando qué pruebas de Selenium requirieron mantención por cambio de flujo.
+
+    \item \textbf{6. Resultados y evidencias:} Separar como sección independiente (corrigiendo la numeración rota de la entrega anterior). Incluir una \textbf{tabla comparativa v1.1 vs. v2.0} con el estado de los 6 incidentes previos (\texttt{INC-DIN-01} al \texttt{INC-DIN-06}: cerrados vs. persistentes), documentar los incidentes nuevos detectados en la v2.0 y recalcular la tasa de aprobación frente al criterio de salida del 95\,\%.
+
+    \item \textbf{7. Propuesta de mejora y Plan de mantenimiento:} Trasladar aquí el contenido de la antigua Sección 6, priorizando las recomendaciones según los hallazgos reales de la v2.0 y corrigiendo las referencias cruzadas a secciones anteriores.
+
+    \item \textbf{8. Conclusiones (Sección nueva):} Redactar conclusiones propias de esta iteración respondiendo con evidencia métrica: (1) \emph{¿El software mejoró respecto a la versión 1.1?} y (2) \emph{¿Está listo para pasar a producción según los criterios de salida?}
+
+    \item \textbf{9. Anexos:} Trasladar la antigua Sección 7, actualizando el Riesgo \textbf{R-08} en el Anexo A (solo PDF) y adjuntando las evidencias completas de ejecución (resumen de GitHub Actions, reportes JMeter, alertas ZAP y validaciones en PostgreSQL).
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,31 @@
+name: Compile LaTeX to PDF
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'docs/examen/gestion/**.tex'
+
+jobs:
+  build_latex:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Compilar documento LaTeX
+        uses: dante-ev/latex-action@latest
+        with:
+          root_file: docs/examen/gestion/main.tex
+          # Especifica XeLaTeX como motor de compilación
+          compiler: xelatex
+          # Opcional: argumentos adicionales para latexmk
+          args: -interaction=nonstopmode -file-line-error
+
+      - name: Subir PDF como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: documento-gestion-pdf
+          # La ruta correcta del PDF generado (mismo nombre que main.tex)
+          path: docs/examen/gestion/main.pdf
