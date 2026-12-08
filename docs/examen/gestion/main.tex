@@ -2,7 +2,10 @@
 
 \usepackage[spanish]{babel}
 \usepackage{fontspec}
-\setmainfont{Arial}
+
+\IfFontExistsTF{Arial}
+    {\setmainfont{Arial}}
+    {\setmainfont{Liberation Sans}}
 \setlength{\parskip}{0.5cm}
 \setlength{\parindent}{0pt}
 \usepackage{geometry}
