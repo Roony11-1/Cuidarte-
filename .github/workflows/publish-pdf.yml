@@ -22,6 +22,8 @@ jobs:
           compiler: xelatex
           # Opcional: argumentos adicionales para latexmk
           args: -interaction=nonstopmode -file-line-error
+          # instala Liberation Sans en el contenedor
+          extra_system_packages: fonts-liberation
 
       - name: Subir PDF como artefacto
         uses: actions/upload-artifact@v4
