@@ -30,4 +30,4 @@ jobs:
         with:
           name: documento-gestion-pdf
           # La ruta correcta del PDF generado (mismo nombre que main.tex)
-          path: docs/examen/gestion/main.pdf
+          path: docs/examen/gestion/build/main.pdf
