@@ -12,13 +12,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--openapi-url",
         default=os.environ.get("HOST_OPENAPI_URL", "http://localhost:4445/openapi.json"),
-        help="URL del endpoint openapi.json del backend activo.",
-    )
+        help="URL del endpoint openapi.json del backend activo.")
+
     parser.add_argument(
         "--output",
         default="pruebas-jmeter/output/cuidarteplus-pr.jmx",
-        help="Ruta de salida del archivo .jmx generado.",
-    )
+        help="Ruta de salida del archivo .jmx generado.")
+        
     return parser.parse_args()
 
 

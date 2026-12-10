@@ -10,25 +10,21 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--jtl",
         default="pruebas-jmeter/output/results.jtl",
-        help="Ruta al archivo results.jtl generado por JMeter.",
-    )
+        help="Ruta al archivo results.jtl generado por JMeter.")
     parser.add_argument(
         "--summary",
         default="pruebas-jmeter/output/performance-summary.json",
-        help="Ruta de salida para el resumen JSON.",
-    )
+        help="Ruta de salida para el resumen JSON.")
     parser.add_argument(
         "--expected-requests",
         type=int,
         default=20,
-        help="Cantidad exacta de muestras PERF_* esperadas.",
-    )
+        help="Cantidad exacta de muestras PERF_* esperadas.")
     parser.add_argument(
         "--max-p95-ms",
         type=float,
         default=300.0,
-        help="Umbral máximo permitido para latencia p95 en milisegundos.",
-    )
+        help="Umbral máximo permitido para latencia p95 en milisegundos.")
     return parser.parse_args()
 
 
@@ -36,8 +32,7 @@ def main() -> int:
     args = parse_args()
     thresholds = PerformanceThresholds(
         expected_requests=args.expected_requests,
-        max_p95_ms=args.max_p95_ms,
-    )
+        max_p95_ms=args.max_p95_ms)
     validator = JtlResultValidator(thresholds=thresholds)
 
     passed, failures, summary = validator.validate(
@@ -46,8 +41,7 @@ def main() -> int:
         profile="light",
         source="pr-build",
         pr_number=os.environ.get("EVALUATED_PR", ""),
-        commit_sha=os.environ.get("EVALUATED_SHA", ""),
-    )
+        commit_sha=os.environ.get("EVALUATED_SHA", ""))
 
     if summary is not None:
         print(summary.to_json())

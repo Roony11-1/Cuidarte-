@@ -10,7 +10,8 @@ class ApiPrefixes:
     tipo_examen: str
 
     def to_dict(self) -> dict[str, str]:
-        return {
+        return 
+        {
             "auth": self.auth,
             "pacientes": self.pacientes,
             "tipo_examen": self.tipo_examen,
@@ -36,25 +37,23 @@ class OpenApiRouteResolver:
         pacientes_prefix = cls._find_collection_path(paths, keywords=("paciente",))
         tipo_examen_prefix = cls._find_collection_path(paths, keywords=("tipo", "examen"))
 
-        missing = [
+        missing = 
+        [
             name
             for name, value in (
                 ("auth", auth_prefix),
                 ("pacientes", pacientes_prefix),
-                ("tipo_examen", tipo_examen_prefix),
-            )
+                ("tipo_examen", tipo_examen_prefix))
             if not value
         ]
         if missing:
             raise RuntimeError(
-                f"No se pudieron resolver prefijos OpenAPI para {missing}. Rutas disponibles: {paths}"
-            )
+                f"No se pudieron resolver prefijos OpenAPI para {missing}. Rutas disponibles: {paths}")
 
         return ApiPrefixes(
             auth=auth_prefix,
             pacientes=pacientes_prefix,
-            tipo_examen=tipo_examen_prefix,
-        )
+            tipo_examen=tipo_examen_prefix)
 
     @staticmethod
     def _match_prefix(paths: list[str], suffix: str, keywords: tuple[str, ...]) -> str:

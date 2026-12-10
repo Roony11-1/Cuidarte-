@@ -8,8 +8,8 @@ class JmxPlanBuilder:
     def __init__(self, plan_name: str, serialize_thread_groups: bool = True) -> None:
         self.root = ET.Element(
             "jmeterTestPlan",
-            {"version": "1.2", "properties": "5.0", "jmeter": "5.6.3"},
-        )
+            {"version": "1.2", "properties": "5.0", "jmeter": "5.6.3"})
+
         root_ht = ET.SubElement(self.root, "hashTree")
 
         test_plan = ET.SubElement(
@@ -20,15 +20,15 @@ class JmxPlanBuilder:
                 "testclass": "TestPlan",
                 "testname": plan_name,
                 "enabled": "true",
-            },
-        )
+            })
+        
         self._add_prop(test_plan, "boolProp", "TestPlan.functional_mode", "false")
         self._add_prop(
             test_plan,
             "boolProp",
             "TestPlan.serialize_threadgroups",
-            "true" if serialize_thread_groups else "false",
-        )
+            "true" if serialize_thread_groups else "false")
+
         self.plan_tree = ET.SubElement(root_ht, "hashTree")
 
     def add_thread_group(
@@ -37,9 +37,9 @@ class JmxPlanBuilder:
         tg_type: str = "normal",
         threads: int = 1,
         loops: int = 1,
-        ramp_time: int = 1,
-    ) -> ET.Element:
-        tag_map = {
+        ramp_time: int = 1) -> ET.Element:
+        tag_map = 
+        {
             "setup": ("SetupThreadGroup", "SetupThreadGroupGui"),
             "normal": ("ThreadGroup", "ThreadGroupGui"),
             "teardown": ("PostThreadGroup", "PostThreadGroupGui"),
@@ -51,8 +51,7 @@ class JmxPlanBuilder:
         tg = ET.SubElement(
             self.plan_tree,
             tag,
-            {"guiclass": gui, "testclass": tag, "testname": name, "enabled": "true"},
-        )
+            {"guiclass": gui, "testclass": tag, "testname": name, "enabled": "true"})
         self._add_prop(tg, "stringProp", "ThreadGroup.on_sample_error", "continue")
 
         loop_ctrl = ET.SubElement(
@@ -64,8 +63,8 @@ class JmxPlanBuilder:
                 "guiclass": "LoopControlPanel",
                 "testclass": "LoopController",
                 "enabled": "true",
-            },
-        )
+            })
+
         self._add_prop(loop_ctrl, "boolProp", "LoopController.continue_forever", "false")
         self._add_prop(loop_ctrl, "stringProp", "LoopController.loops", str(loops))
 
@@ -84,13 +83,15 @@ class JmxPlanBuilder:
                 "testclass": "HeaderManager",
                 "testname": name,
                 "enabled": "true",
-            },
-        )
+            })
+
         coll = ET.SubElement(hm, "collectionProp", {"name": "HeaderManager.headers"})
+
         for key, value in headers.items():
             header_ep = ET.SubElement(coll, "elementProp", {"name": "", "elementType": "Header"})
             self._add_prop(header_ep, "stringProp", "Header.name", key)
             self._add_prop(header_ep, "stringProp", "Header.value", value)
+
         ET.SubElement(parent_tree, "hashTree")
 
     def add_http_sampler(
@@ -99,8 +100,8 @@ class JmxPlanBuilder:
         name: str,
         method: str,
         path: str,
-        body: str | None = None,
-    ) -> ET.Element:
+        body: str | None = None) -> ET.Element:
+
         sampler = ET.SubElement(
             parent_tree,
             "HTTPSamplerProxy",
@@ -109,20 +110,18 @@ class JmxPlanBuilder:
                 "testclass": "HTTPSamplerProxy",
                 "testname": name,
                 "enabled": "true",
-            },
-        )
+            })
         args_ep = ET.SubElement(
             sampler,
             "elementProp",
-            {"name": "HTTPsampler.Arguments", "elementType": "Arguments"},
-        )
+            {"name": "HTTPsampler.Arguments", "elementType": "Arguments"})
         args_coll = ET.SubElement(args_ep, "collectionProp", {"name": "Arguments.arguments"})
 
         if body is not None:
             self._add_prop(sampler, "boolProp", "HTTPSampler.postBodyRaw", "true")
             arg = ET.SubElement(
-                args_coll, "elementProp", {"name": "", "elementType": "HTTPArgument"}
-            )
+                args_coll, "elementProp", {"name": "", "elementType": "HTTPArgument"})
+
             self._add_prop(arg, "boolProp", "HTTPArgument.always_encode", "false")
             self._add_prop(arg, "stringProp", "Argument.value", body)
             self._add_prop(arg, "stringProp", "Argument.metadata", "=")
@@ -148,8 +147,8 @@ class JmxPlanBuilder:
                 "testclass": "ResponseAssertion",
                 "testname": f"Assert HTTP {expected_code}",
                 "enabled": "true",
-            },
-        )
+            })
+
         coll = ET.SubElement(ra, "collectionProp", {"name": "Asserion.test_strings"})
         self._add_prop(coll, "stringProp", "code", str(expected_code))
         self._add_prop(ra, "stringProp", "Assertion.test_field", "Assertion.response_code")
@@ -163,8 +162,7 @@ class JmxPlanBuilder:
         name: str,
         var_name: str,
         json_path: str,
-        default_value: str = "NOT_FOUND",
-    ) -> None:
+        default_value: str = "NOT_FOUND") -> None:
         jp = ET.SubElement(
             sampler_tree,
             "JSONPostProcessor",
@@ -173,8 +171,8 @@ class JmxPlanBuilder:
                 "testclass": "JSONPostProcessor",
                 "testname": name,
                 "enabled": "true",
-            },
-        )
+            })
+
         self._add_prop(jp, "stringProp", "JSONPostProcessor.referenceNames", var_name)
         self._add_prop(jp, "stringProp", "JSONPostProcessor.jsonPathExprs", json_path)
         self._add_prop(jp, "stringProp", "JSONPostProcessor.match_numbers", "1")
@@ -190,8 +188,8 @@ class JmxPlanBuilder:
                 "testclass": "JSR223PostProcessor",
                 "testname": name,
                 "enabled": "true",
-            },
-        )
+            })
+            
         self._add_prop(jsr, "stringProp", "scriptLanguage", "groovy")
         self._add_prop(jsr, "stringProp", "script", script)
         ET.SubElement(sampler_tree, "hashTree")
