@@ -216,9 +216,9 @@ comparan con los perfiles nuevos ni se usan para concluir capacidad.
 \subsubsection{Prueba de carga creciente con contenedores limitados}
 
 La prueba se ejecuta automáticamente en el pipeline de GitHub Actions, sin AWS ni
-infraestructura adicional. Los perfiles usan contenedores con límites de CPU, memoria y
-PIDs definidos en Docker Compose; \texttt{t3.small} y \texttt{t3.medium} son solo
-referencias similares y no se provisiona ninguna instancia real.
+infraestructura adicional. Los perfiles usan contenedores con límites de CPU y memoria
+definidos en Docker Compose y corren en un runner estándar de GitHub Actions
+(\texttt{ubuntu-latest}); no se provisiona ninguna instancia real.
 
 El pipeline ejecuta dos grupos secuenciales: primero 100 y 150 usuarios, y luego 200 y
 300 usuarios, después de SonarQube y Selenium. La ejecución se activa en cada pull
@@ -228,21 +228,19 @@ comparación sea válida.
 
 \begin{center}
     \small
-    \begin{tabularx}{\textwidth}{@{}P{0.18\textwidth}P{0.10\textwidth}P{0.10\textwidth}P{0.12\textwidth}P{0.10\textwidth}X@{}}
+    \begin{tabularx}{\textwidth}{@{}P{0.18\textwidth}P{0.10\textwidth}P{0.10\textwidth}X@{}}
         \toprule
-        \textbf{Contenedor} & \textbf{CPUs} & \textbf{RAM} & \textbf{RAM+swap} & \textbf{PIDs} & \textbf{Configuración adicional} \\
+        \textbf{Contenedor} & \textbf{CPUs} & \textbf{RAM} & \textbf{Qué hace y para qué sirve el límite} \\
         \midrule
-        JMeter      & 2  & 1g & 1g & 512 & JVM \texttt{-Xms256m -Xmx512m}. \\
-        Backend     & 2  & 1g & 1g & 512 & Node con heap máximo de 512 MB. \\
-        PostgreSQL  & 1  & 1g & 1g & 512 & Sin swap adicional. \\
+        JMeter      & 2 & 1 GB & Genera los usuarios virtuales. Es el primero que se queda sin CPU cuando sube la carga. \\
+        Backend     & 2 & 1 GB & Atiende las peticiones de la API. El límite evita que la prueba consuma toda la máquina. \\
+        PostgreSQL  & 1 & 1 GB & Guarda y entrega los datos. Con 1 CPU basta para estas lecturas. \\
         \bottomrule
     \end{tabularx}
 \end{center}
-La suma de estos límites es de aproximadamente 3 GB y debe caber en la memoria
-disponible del runner. Igualar la memoria y el \emph{swap} evita que un contenedor use
-swap adicional. Los valores son un punto de partida reproducible, no una medición de
-capacidad. El campo \texttt{machine\_type} queda registrado solo como referencia y no
-cambia los límites automáticamente.
+Entre los tres contenedores se usan unos 3 GB de memoria. Los valores son un punto de
+partida reproducible, no una medición de capacidad. La prueba corre en
+\texttt{ubuntu-latest}; no se provisiona ninguna instancia AWS.
 
 Perfiles iniciales: \textbf{100, 150, 200 y 300 usuarios}, ejecutados
 \textbf{secuencialmente}. \texttt{loops} indica iteraciones por usuario y
@@ -259,9 +257,9 @@ publica su reporte aunque un perfil falle; así no se pierden los resultados de 
 demás. \texttt{enforce\_sla} queda desactivado para que la ejecución sea diagnóstica;
 el umbral de referencia es p95 de 300 ms.
 
-Los límites se aplican por contenedor: JMeter y el backend usan 2 CPU y 1 GB,
-PostgreSQL 1 CPU y 1 GB, todos con swap igualado a la memoria y 512 PIDs. El heap de la
-JVM y de Node.js no sustituye esos límites. Los timeouts son de 15 minutos por perfil y
+Los límites se aplican por contenedor: JMeter y el backend usan 2 CPU y 1 GB, y
+PostgreSQL 1 CPU y 1 GB. El límite de memoria de Java o Node.js no reemplaza el del
+contenedor. Los timeouts son de 15 minutos por perfil y
 45 minutos por grupo. El escenario usa un paciente compartido, por lo que mide
 concurrencia sobre la misma lectura y no representa a N pacientes independientes.
 
@@ -297,13 +295,13 @@ concurrentes sobre la misma lectura.
 \paragraph{Análisis de recursos}
 \begin{center}
     \small
-    \begin{tabularx}{\textwidth}{@{}P{0.20\textwidth}P{0.18\textwidth}P{0.16\textwidth}P{0.18\textwidth}X@{}}
+    \begin{tabularx}{\textwidth}{@{}P{0.22\textwidth}P{0.20\textwidth}P{0.18\textwidth}X@{}}
         \toprule
-        \textbf{Contenedor} & \textbf{CPU máx \%} & \textbf{RAM máx \%} & \textbf{RAM usada MB} & \textbf{PIDs máx} \\
+        \textbf{Contenedor} & \textbf{CPU máx \%} & \textbf{RAM máx \%} & \textbf{RAM usada MB} \\
         \midrule
-        Backend    & 13,01 / 11,55   & 5,97 / 6,11   & 61,15 / 62,57 & 11 \\
-        PostgreSQL & 4,92 / 6,25     & 2,87 / 2,91   & 29,42 / 29,75 & 7 \\
-        JMeter     & 181,73 / 194,64 & 31,15 / 32,43 & 318,9 / 332,1 & 217 / 310 \\
+        Backend    & 13,01 / 11,55   & 5,97 / 6,11   & 61,15 / 62,57 \\
+        PostgreSQL & 4,92 / 6,25     & 2,87 / 2,91   & 29,42 / 29,75 \\
+        JMeter     & 181,73 / 194,64 & 31,15 / 32,43 & 318,9 / 332,1 \\
         \bottomrule
     \end{tabularx}
 \end{center}
@@ -311,11 +309,10 @@ concurrentes sobre la misma lectura.
 
 El backend y PostgreSQL permanecieron bajo el 13 \% y el 7 \% de CPU, con alrededor de
 63 MB y 30 MB de RAM. El contenedor de JMeter, en cambio, alcanzó 181,7 \% y 194,6 \%
-de CPU sobre un límite de 2 CPU, y 217 y 310 PIDs de 512. Por tanto, el techo observado
-corresponde al generador de carga y no al backend: los resultados acreditan estabilidad
-y baja latencia hasta 300 usuarios, pero no demuestran saturación del sistema bajo
-prueba. Para explorar ese límite habría que ampliar o distribuir el generador y repetir
-con una rampa más larga.
+de CPU sobre un límite de 2 CPU. Por tanto, el techo observado corresponde al generador
+de carga y no al backend: los resultados acreditan estabilidad y baja latencia hasta
+300 usuarios, pero no demuestran saturación del sistema bajo prueba. Para explorar ese
+límite habría que ampliar o distribuir el generador y repetir con una rampa más larga.
 
 \newpage
 
