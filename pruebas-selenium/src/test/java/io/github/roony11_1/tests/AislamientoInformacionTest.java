@@ -166,7 +166,6 @@ public class AislamientoInformacionTest extends BaseTest
      */
     @Test
     @DisplayName("VIS-PF-001 · Consulta de paciente por RUT requiere autenticación")
-    @Disabled 
     void consultaPacientePorRutRequiereToken() throws Exception
     {
         // 1. Sin token → debería devolver 401 o 403

@@ -9,37 +9,32 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import io.github.roony11_1.base.BaseTest;
 import io.github.roony11_1.dao.DocumentoExamenDao;
 
 /**
- * GEM-PF-001 · Registro de nuevo examen médico con adjunto permitido.
+ * GEM-PF-001 · Registro de nuevo examen médico con adjuntos (v2.0).
  *
- * <p>Requerimientos: RF-3.1, RF-4.3. Incidente: INC-DIN-02.</p>
+ * <p>Requerimientos: RF-3.1, RF-4.3 (ERS 2.0: solo PDF, hasta 10 por examen,
+ * máximo 10 MB por archivo). Incidente de referencia: INC-DIN-02.</p>
  *
- * <p>Datos de entrada (ficha): paciente 1 (RUT {@code 11111111-1}), tipo de examen 1
- * ({@code Hemograma completo}), {@code muestra.pdf} (218 B), {@code muestra.doc},
- * {@code muestra.ppt} y {@code muestra-11mb.pdf} (11 MB).</p>
- *
- * <p>Comportamiento actual de la UI (verificado en estos tests):</p>
+ * <p>Cambios respecto de la iteración anterior:</p>
  * <ul>
- *   <li>El PDF válido se adjunta y se guarda en {@code documentos_examen}.</li>
- *   <li>DOC y PPT son adjuntos válidos según el ERS, pero hoy la UI los rechaza:
- *       el {@code accept} de react-dropzone solo permite PDF/JPG/PNG y no hay
- *       {@code onDropRejected}, y además el backend los responde con HTTP 500
- *       ({@code allowedMimes} no los incluye). Por eso sus tests quedan
- *       {@code @Disabled} hasta cerrar INC-DIN-02.</li>
- *   <li>El PDF de 11 MB se encola porque el dropzone no define {@code maxSize}; al
- *       enviar, el backend responde 500 (multer {@code LIMIT_FILE_SIZE} sin manejador
- *       de errores) y la UI solo muestra toasts genéricos. Lo esperado es un mensaje
- *       claro de tamaño excedido. El examen queda creado sin documento.</li>
+ *   <li>El campo "Tipo de Examen" es ahora un Autocomplete (antes un Select).</li>
+ *   <li>Se permiten hasta 10 PDF por examen; JPG/PNG ya no son válidos.</li>
+ *   <li>Los toasts cambiaron a plural ("Documentos subidos exitosamente").</li>
+ *   <li>Los tests de DOC y PPT siguen deshabilitados: la v2.0 solo admite PDF.</li>
  * </ul>
  */
 public class ExamenesTest extends BaseTest
@@ -53,12 +48,11 @@ public class ExamenesTest extends BaseTest
     private static final int TAMANO_PDF_11MB = 11 * 1024 * 1024;
 
     private static final String TOAST = "//*[@data-sonner-toast]";
-    private static final String ARCHIVO_LISTO = "//*[normalize-space(.)='Archivo listo para subir']";
 
     private final DocumentoExamenDao documentos = new DocumentoExamenDao();
 
     @Test
-    @DisplayName("GEM-PF-001 - Médico crea examen con PDF válido")
+    @DisplayName("GEM-PF-001 - Médico crea examen con 1 PDF válido")
     void crearExamenConPDFValido() throws Exception
     {
         login("medico", "medico");
@@ -70,14 +64,11 @@ public class ExamenesTest extends BaseTest
         abrirNuevoExamen();
         seleccionarTipoYPaciente();
         completarCamposMedicos();
-        adjuntarArchivo(pdf, true);
+        adjuntarArchivos(1, pdf);
         enviarFormulario();
 
-        // POST /examenes tiene un retardo artificial de 5s, por eso 20s de margen
         esperarToast("Examen creado exitosamente", 20);
-
-        // La subida del documento ocurre después del toast de creación
-        esperarToast("Documento subido exitosamente", 25);
+        esperarToast("Documentos subidos exitosamente", 25);
 
         long examenId = assertNuevoExamen(examenPrevio);
 
@@ -89,61 +80,117 @@ public class ExamenesTest extends BaseTest
     }
 
     @Test
-    @Disabled("INC-DIN-02: DOC es válido según el ERS, pero la UI y el backend lo rechazan. "
-        + "Quitar cuando el portal permita adjuntar DOC.")
-    @DisplayName("GEM-PF-001 - Médico adjunta DOC y queda almacenado")
-    void adjuntaDoc() throws Exception
-    {
-        verificarAdjuntoPermitido("gem-pf-001-doc", "muestra.doc");
-    }
-
-    @Test
-    @Disabled("INC-DIN-02: PPT es válido según el ERS, pero la UI y el backend lo rechazan. "
-        + "Quitar cuando el portal permita adjuntar PPT.")
-    @DisplayName("GEM-PF-001 - Médico adjunta PPT y queda almacenado")
-    void adjuntaPpt() throws Exception
-    {
-        verificarAdjuntoPermitido("gem-pf-001-ppt", "muestra.ppt");
-    }
-
-    /**
-     * Flujo completo para un adjunto permitido: se encola, se crea el examen, se
-     * sube el documento y queda la referencia en {@code documentos_examen}.
-     */
-    private void verificarAdjuntoPermitido(String prefijo, String nombreArchivo)
-        throws Exception
+    @DisplayName("GEM-PF-001 - Médico crea examen con 10 PDF (límite máximo v2.0)")
+    void crearExamenConDiezPdf() throws Exception
     {
         login("medico", "medico");
 
         long examenPrevio = ultimoExamenId();
 
-        Path archivo = crearArchivo(prefijo, nombreArchivo, TAMANO_DOC, null);
+        Path[] pdfs = crearPdfs("gem-pf-001-x10", 10);
 
         abrirNuevoExamen();
         seleccionarTipoYPaciente();
         completarCamposMedicos();
-        adjuntarArchivo(archivo, true);
+        adjuntarArchivos(10, pdfs);
         enviarFormulario();
 
         esperarToast("Examen creado exitosamente", 20);
-        esperarToast("Documento subido exitosamente", 25);
+        esperarToast("Documentos subidos exitosamente", 40);
 
         long examenId = assertNuevoExamen(examenPrevio);
 
         assertEquals(
-            1,
+            10,
             documentos.contarDocumentos(examenId),
-            "Se esperaba un documento almacenado para el examen " + examenId
-        );
-
-        assertTrue(
-            documentos.ultimoDocumento(examenId).orElse("").endsWith(nombreArchivo),
-            "El documento almacenado no corresponde a " + nombreArchivo
+            "Se esperaban 10 documentos almacenados para el examen " + examenId
         );
     }
 
     @Test
-    @DisplayName("GEM-PF-001 - PDF de 11MB se rechaza con mensaje genérico (INC-DIN-02)")
+    @DisplayName("GEM-PF-001 - 11 PDF: el undécimo no se almacena (límite de 10)")
+    void rechazaOnceArchivos() throws Exception
+    {
+        login("medico", "medico");
+
+        long examenPrevio = ultimoExamenId();
+
+        Path[] pdfs = crearPdfs("gem-pf-001-x11", 11);
+
+        abrirNuevoExamen();
+        seleccionarTipoYPaciente();
+        completarCamposMedicos();
+        adjuntarArchivos(11, pdfs);
+        enviarFormulario();
+
+        esperarToast("Examen creado exitosamente", 20);
+        esperarToast("Error al subir documentos", 30);
+
+        long examenId = assertNuevoExamen(examenPrevio);
+
+        assertAll("GEM-PF-001 · Límite de 10 documentos",
+            () -> assertEquals(
+                0,
+                documentos.contarDocumentos(examenId),
+                "Con 11 archivos no debió almacenarse ninguno (carga no atómica)."
+            ),
+            // Hallazgo v2.0: el mensaje no explica el límite. Este assert falla
+            // mientras la UI solo muestre el toast genérico.
+            () -> assertTrue(
+                hayToastCon("10 archivos") || hayToastCon("máximo") || hayToastCon("límite"),
+                "El mensaje de error no explica el límite de 10 documentos por examen."
+            )
+        );
+    }
+
+    @Test
+    @DisplayName("GEM-PF-001 - Una imagen (PNG) no se acepta como adjunto")
+    void rechazaImagen() throws Exception
+    {
+        login("medico", "medico");
+
+        Path imagen = crearArchivo("gem-pf-001-img", "muestra.png", TAMANO_DOC, null);
+
+        abrirNuevoExamen();
+        seleccionarTipoYPaciente();
+        adjuntarSinEsperar(imagen);
+
+        // Espera a que la UI reaccione (toast) antes de revisar la lista de adjuntos
+        esperar(10).until(ExpectedConditions.visibilityOfElementLocated(
+            By.xpath(TOAST)
+        ));
+
+        assertAll("GEM-PF-001 · Adjunto de imagen",
+            () -> assertTrue(
+                driver.findElements(By.xpath("//*[contains(@aria-label,'Eliminar muestra')]"))
+                    .isEmpty(),
+                "La imagen quedó encolada como adjunto; solo debe aceptarse PDF."
+            ),
+            // Hallazgo v2.0 (NFR-USAB-3): el toast dice "0 archivo(s) listo(s)" y no
+            // explica por qué se rechazó. Falla mientras el mensaje sea ese.
+            () -> assertFalse(
+                hayToastCon("0 archivo"),
+                "La UI informa '0 archivo(s) listo(s) para subir' sin explicar que solo se admite PDF."
+            )
+        );
+    }
+
+    @Test
+    @Disabled("v2.0 solo admite PDF; el caso DOC ya no aplica al alcance del ERS 2.0.")
+    @DisplayName("GEM-PF-001 - Médico adjunta DOC y queda almacenado")
+    void adjuntaDoc()
+    {
+    }
+
+    @Test
+    @Disabled("v2.0 solo admite PDF; el caso PPT ya no aplica al alcance del ERS 2.0.")
+    @DisplayName("GEM-PF-001 - Médico adjunta PPT y queda almacenado")
+    void adjuntaPpt()
+    {
+    }
+
+    @Test
+    @DisplayName("GEM-PF-001 - PDF de 11MB: el examen queda sin documento (INC-DIN-02)")
     void rechazaPdfDe11MB() throws Exception
     {
         login("medico", "medico");
@@ -157,32 +204,25 @@ public class ExamenesTest extends BaseTest
         abrirNuevoExamen();
         seleccionarTipoYPaciente();
         completarCamposMedicos();
-        adjuntarArchivo(pdf, true);
+        adjuntarArchivos(1, pdf);
         enviarFormulario();
 
         // El examen se crea antes de intentar subir el documento
         esperarToast("Examen creado exitosamente", 20);
-
-        // El backend responde 500 y el formulario solo muestra un toast genérico
-        esperarToast("Error al subir documento", 30);
-
-        assertTrue(
-            hayToastCon("Error al subir documento"),
-            "La UI no informó el fallo al subir el PDF de 11MB."
-        );
-
-        assertFalse(
-            hayToastCon("10MB") || hayToastCon("10 MB") || hayToastCon("tamaño"),
-            "INC-DIN-02: la UI ya muestra un mensaje de tamaño excedido; " +
-            "actualizar este test y cerrar el incidente."
-        );
+        esperarToast("Error al subir documentos", 30);
 
         long examenId = assertNuevoExamen(examenPrevio);
 
-        assertEquals(
-            0,
-            documentos.contarDocumentos(examenId),
-            "El PDF de 11MB no debió almacenarse en documentos_examen."
+        assertAll("GEM-PF-001 · PDF de 11 MB",
+            () -> assertEquals(
+                0,
+                documentos.contarDocumentos(examenId),
+                "El PDF de 11MB no debió almacenarse en documentos_examen."
+            ),
+            () -> assertTrue(
+                hayToastCon("10 MB") || hayToastCon("10MB") || hayToastCon("tamaño"),
+                "INC-DIN-02: el mensaje de error no indica que se superó el máximo de 10 MB."
+            )
         );
     }
 
@@ -208,7 +248,6 @@ public class ExamenesTest extends BaseTest
             .click();
 
         // El formulario solo se renderiza cuando terminan de cargar los datos
-        // (GET /pacientes tiene un delay de 5s)
         wait.until(ExpectedConditions.visibilityOfElementLocated(
             By.cssSelector("form")
         ));
@@ -216,12 +255,26 @@ public class ExamenesTest extends BaseTest
 
     private void seleccionarTipoYPaciente()
     {
-        seleccionarOpcion(
-            "tipo_examen_medico_id",
+        WebDriverWait wait = esperar(20);
+
+        // v2.0: "Tipo de Examen" es un Autocomplete (input con role=combobox)
+        WebElement combo = wait.until(ExpectedConditions.elementToBeClickable(
+            By.cssSelector("form input[role='combobox']")
+        ));
+
+        combo.click();
+        combo.sendKeys(TIPO_EXAMEN);
+
+        wait.until(ExpectedConditions.elementToBeClickable(By.xpath(
             "//ul[@role='listbox']/li[@role='option' and normalize-space(.)='"
                 + TIPO_EXAMEN + "']"
-        );
+        ))).click();
 
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+            By.xpath("//ul[@role='listbox']")
+        ));
+
+        // "Paciente" sigue siendo un Select de MUI
         seleccionarOpcion(
             "paciente_id",
             "//ul[@role='listbox']/li[@role='option' and contains(normalize-space(.), '"
@@ -232,7 +285,7 @@ public class ExamenesTest extends BaseTest
     /**
      * Abre un Select de MUI y elige una opción. Espera que el menú se elimine del
      * DOM: durante su transición de salida queda con opacity 0 y sus &lt;li&gt;
-     * siguen interceptando clics del siguiente select.
+     * siguen interceptando clics.
      */
     private void seleccionarOpcion(String nombreSelect, String xpathOpcion)
     {
@@ -267,30 +320,45 @@ public class ExamenesTest extends BaseTest
             .sendKeys("Examen registrado mediante automatización Selenium.");
     }
 
-    private void adjuntarArchivo(Path archivo, boolean esperarEncolado)
+    /** Adjunta uno o varios archivos y espera el toast "N archivo(s) listo(s) para subir". */
+    private void adjuntarArchivos(int cantidad, Path... archivos)
     {
-        By archivoInput = By.cssSelector("input[type='file']");
+        adjuntarSinEsperar(archivos);
 
-        WebElement input = driver.findElement(archivoInput);
+        esperar(15).until(ExpectedConditions.visibilityOfElementLocated(
+            By.xpath(TOAST + "//*[contains(normalize-space(.), '" + cantidad
+                + " archivo(s) listo(s) para subir')]")
+        ));
+    }
+
+    private void adjuntarSinEsperar(Path... archivos)
+    {
+        WebElement input = driver.findElement(By.cssSelector("input[type='file']"));
+
+        // Varios archivos en un input multiple: rutas separadas por salto de línea
+        String rutas = java.util.Arrays.stream(archivos)
+            .map(a -> a.toAbsolutePath().toString())
+            .collect(Collectors.joining("\n"));
 
         try
         {
-            input.sendKeys(archivo.toAbsolutePath().toString());
+            input.sendKeys(rutas);
         }
         catch (WebDriverException e)
         {
-            // Firefox puede bloquear la selección si la extensión no coincide con
-            // el atributo accept del input
             jsExecutor.executeScript("arguments[0].removeAttribute('accept')", input);
-            input.sendKeys(archivo.toAbsolutePath().toString());
+            input.sendKeys(rutas);
         }
+    }
 
-        if (esperarEncolado)
-        {
-            esperar(10).until(ExpectedConditions.visibilityOfElementLocated(
-                By.xpath(ARCHIVO_LISTO)
-            ));
-        }
+    private Path[] crearPdfs(String prueba, int cantidad) throws Exception
+    {
+        List<Path> lista = new ArrayList<>();
+
+        for (int i = 1; i <= cantidad; i++)
+            lista.add(crearArchivo(prueba, "muestra-" + i + ".pdf", TAMANO_DOC, "%PDF-1.4\n%"));
+
+        return lista.toArray(new Path[0]);
     }
 
     private void enviarFormulario()
@@ -314,8 +382,8 @@ public class ExamenesTest extends BaseTest
 
     private WebElement esperarToast(String texto, int segundos)
     {
-        return esperar(segundos).until(ExpectedConditions.visibilityOfElementLocated(
-            By.xpath(TOAST + "//*[normalize-space(.)='" + texto + "']")
+        return esperar(segundos).until(ExpectedConditions.presenceOfElementLocated(
+                By.xpath(TOAST + "//*[normalize-space(.)='" + texto + "']")
         ));
     }
 

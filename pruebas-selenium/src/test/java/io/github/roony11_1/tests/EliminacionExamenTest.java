@@ -161,8 +161,6 @@ public class EliminacionExamenTest extends BaseTest
     }
 
     @Test
-    @Disabled("INC-DIN-03: el endpoint borra físicamente el examen y sus documentos "
-        + "en cascada. Habilitar cuando se implemente el borrado lógico del ERS.")
     @DisplayName("GEM-PF-003 - El borrado lógico conserva examen y documentos")
     void eliminacionLogicaConservaExamenYDocumentos() throws Exception
     {

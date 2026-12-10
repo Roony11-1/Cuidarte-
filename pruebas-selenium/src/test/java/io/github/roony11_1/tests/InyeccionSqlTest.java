@@ -62,6 +62,14 @@ public class InyeccionSqlTest extends BaseTest
 
     private final PacienteDao pacientes = new PacienteDao();
 
+    private String tokenMedico;
+
+    @org.junit.jupiter.api.BeforeEach
+    void autenticar() throws Exception
+    {
+        tokenMedico = api.iniciarSesion("medico", "medico");
+    }
+
     /**
      * AUT-PNF-002 · Paso 1: seis payloads SQL en {@code POST /autenticacion/login}.
      *
@@ -113,7 +121,7 @@ public class InyeccionSqlTest extends BaseTest
 
         for (String payload : PAYLOADS)
             intentos.add(new Intento(payload,
-                api.get(rutaBusquedaRut(payload), null)));
+                    api.get(rutaBusquedaRut(payload), tokenMedico)));
 
         assertAll("GET /pacientes/buscar/rut/:rut con payloads SQL",
             intentos.stream().map(intento -> (Executable) () ->
@@ -133,6 +141,15 @@ public class InyeccionSqlTest extends BaseTest
             }));
     }
 
+    @Test
+    @DisplayName("AUT-PNF-002 · Búsqueda por RUT sin token es rechazada (v2.0)")
+    void busquedaRutSinTokenEsRechazada() throws Exception
+    {
+        HttpResponse<String> r = api.get("/pacientes/buscar/rut/11111111-1", null);
+        assertTrue(r.statusCode() == 401 || r.statusCode() == 403,
+                "Se esperaba 401/403 sin token. HTTP=" + r.statusCode() + " Body=" + r.body());
+    }
+
     /**
      * AUT-PNF-002 · Paso 3: la tabla {@code pacientes} conserva sus 20 registros
      * después de ejecutar los doce payloads.
@@ -150,7 +167,7 @@ public class InyeccionSqlTest extends BaseTest
         for (String payload : PAYLOADS)
         {
             api.postJson("/autenticacion/login", null, cuerpoLogin(payload));
-            api.get(rutaBusquedaRut(payload), null);
+            api.get(rutaBusquedaRut(payload), tokenMedico);
         }
 
         int despues = pacientes.contar();
