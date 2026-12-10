@@ -51,52 +51,56 @@ Las pruebas se ejecutan bajo una jerarquía estricta según el impacto legal y o
     \item Trazabilidad completa en auditoría sobre operaciones CRUD de antecedentes médicos.
 \end{itemize}
 
+\newpage
+
 \subsection{Matriz de Riesgos de Calidad y Seguridad}
 Esta matriz conecta directamente los requerimientos no funcionales (NFR) y reglas de negocio (RB) con la Ley N.\textsuperscript{o} 19.628 e ISO/IEC 27001, incluyendo la gestión del riesgo técnico de almacenamiento físico del servidor:
 
 \subsubsection{Resumen de Matriz de Riesgos y Pruebas No Funcionales}
 \begin{itemize}
     \item \textbf{[R-01] Bypassing de autorización e inyección IDOR}
-    \begin{itemize}
-        \item \textbf{Impacto / Caso:} Alto $\mid$ \texttt{GEM-PNF-002} / \texttt{VIS-PF-001} / \texttt{PAC-PF-002}
-        \item \textbf{Acción Preventiva:} Consultar recursos protegidos de usuarios sin autorización y verificar que el sistema devuelva HTTP 401, 403 o 404.
-    \end{itemize}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Alto $\mid$ \texttt{GEM-PNF-002} / \texttt{VIS-PF-001} / \texttt{PAC-PF-002}
+              \item \textbf{Acción Preventiva:} Consultar recursos protegidos de usuarios sin autorización y verificar que el sistema devuelva HTTP 401, 403 o 404.
+          \end{itemize}
     \item \textbf{[R-02] Inyección de código SQL (SQLi) en buscadores}
-    \begin{itemize}
-        \item \textbf{Impacto / Caso:} Alto $\mid$ \texttt{AUT-PNF-002}
-        \item \textbf{Acción Preventiva:} Ejecutar pruebas inyectando cadenas SQLi en login y búsqueda por RUT validando consultas preparadas en Express.
-    \end{itemize}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Alto $\mid$ \texttt{AUT-PNF-002}
+              \item \textbf{Acción Preventiva:} Ejecutar pruebas inyectando cadenas SQLi en login y búsqueda por RUT validando consultas preparadas en Express.
+          \end{itemize}
     \item \textbf{[R-03] Inyección de Scripts en la Web (XSS)}
-    \begin{itemize}
-        \item \textbf{Impacto / Caso:} Alto $\mid$ \texttt{AUT-PNF-003}
-        \item \textbf{Acción Preventiva:} Validar escape automático en React y sanitización de entradas mediante middlewares en Express.
-    \end{itemize}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Alto $\mid$ \texttt{AUT-PNF-003}
+              \item \textbf{Acción Preventiva:} Validar escape automático en React y sanitización de entradas mediante middlewares en Express.
+          \end{itemize}
     \item \textbf{[R-04] Inaccesibilidad de la interfaz para adultos mayores}
-    \begin{itemize}
-        \item \textbf{Impacto / Caso:} Medio $\mid$ \texttt{GUS-PNF-003}
-        \item \textbf{Acción Preventiva:} Auditoría de usabilidad y accesibilidad mediante navegación por teclado (\texttt{Tab}/\texttt{Enter}) y zoom al 200\,\%.
-    \end{itemize}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Medio $\mid$ \texttt{GUS-PNF-003}
+              \item \textbf{Acción Preventiva:} Auditoría de usabilidad y accesibilidad mediante navegación por teclado (\texttt{Tab}/\texttt{Enter}) y zoom al 200\,\%.
+          \end{itemize}
     \item \textbf{[R-05] Caída de la API por alta concurrencia de usuarios}
-    \begin{itemize}
-        \item \textbf{Impacto / Caso:} Medio $\mid$ \texttt{AUT-PNF-001}
-        \item \textbf{Acción Preventiva:} Pruebas de carga con JMeter simulando concurrencia, verificando un tiempo de respuesta inferior a 2,0 s según la ERS.
-    \end{itemize}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Medio $\mid$ \texttt{AUT-PNF-001}
+              \item \textbf{Acción Preventiva:} Pruebas de carga con JMeter simulando concurrencia, verificando un tiempo de respuesta inferior a 2,0 s según la ERS.
+          \end{itemize}
     \item \textbf{[R-06] Escalación no autorizada de privilegios (RBAC)}
-    \begin{itemize}
-        \item \textbf{Impacto / Caso:} Medio $\mid$ \texttt{GUS-PF-003} / \texttt{GUS-PF-004}
-        \item \textbf{Acción Preventiva:} Probar asignación y visualización de roles por Administrador y validar que el token JWT devuelva el rol correcto.
-    \end{itemize}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Medio $\mid$ \texttt{GUS-PF-003} / \texttt{GUS-PF-004}
+              \item \textbf{Acción Preventiva:} Probar asignación y visualización de roles por Administrador y validar que el token JWT devuelva el rol correcto.
+          \end{itemize}
     \item \textbf{[R-07] Pérdida de trazabilidad médica y eliminación física}
-    \begin{itemize}
-        \item \textbf{Impacto / Caso:} Medio $\mid$ \texttt{GEM-PF-003} / \texttt{VIS-PF-001}
-        \item \textbf{Acción Preventiva:} Validar eliminación lógica (\texttt{UPDATE state = 'INACTIVO'}) y disparo sincrónico en \texttt{logs\_auditoria}.
-    \end{itemize}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Medio $\mid$ \texttt{GEM-PF-003} / \texttt{VIS-PF-001}
+              \item \textbf{Acción Preventiva:} Validar eliminación lógica (\texttt{UPDATE state = 'INACTIVO'}) y disparo sincrónico en \texttt{logs\_auditoria}.
+          \end{itemize}
     \item \textbf{[R-08] Carga de formatos no permitidos o exceso de adjuntos}
-    \begin{itemize}
-        \item \textbf{Impacto / Caso:} Bajo $\mid$ \texttt{GEM-PF-001} / \texttt{GEM-PF-004}
-        \item \textbf{Acción Preventiva:} Validar en el registro de exámenes que la subida de adjuntos acepte exclusivamente formato PDF, respetando el máximo de 10 documentos por examen y 10 MB por archivo.
-    \end{itemize}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Bajo $\mid$ \texttt{GEM-PF-001} / \texttt{GEM-PF-004}
+              \item \textbf{Acción Preventiva:} Validar en el registro de exámenes que la subida de adjuntos acepte exclusivamente formato PDF, respetando el máximo de 10 documentos por examen y 10 MB por archivo.
+          \end{itemize}
 \end{itemize}
+
+\newpage
 
 \subsection{Clasificación y Técnicas de Diseño de Pruebas}
 Para responder a la ejecución de cada paso de prueba de la sección 4, se definen sus modalidades y técnicas de diseño estructural:
@@ -105,12 +109,12 @@ Para responder a la ejecución de cada paso de prueba de la sección 4, se defin
 \textbf{Modalidades de ejecución:}
 \begin{itemize}
     \item \textbf{Automatizadas (Pipeline de integración en cada Pull Request a \texttt{main}):}
-    \begin{itemize}
-        \item Ejecuta SonarQube sobre los directorios de Backend y Frontend (evaluando cada ejecución como código nuevo al no contar con servidor persistente propio).
-        \item Ejecuta Selenium WebDriver junto a JUnit 5 para realizar las pruebas funcionales, de seguridad y de regresión contra el código a integrar en \texttt{main}.
-        \item Ejecuta OWASP ZAP como análisis pasivo de seguridad en modalidad de reporte sin bloquear el flujo.
-        \item Ejecuta Apache JMeter con métricas ligeras en cada Pull Request hacia la rama \texttt{main}.
-    \end{itemize}
+          \begin{itemize}
+              \item Ejecuta SonarQube sobre los directorios de Backend y Frontend (evaluando cada ejecución como código nuevo al no contar con servidor persistente propio).
+              \item Ejecuta Selenium WebDriver junto a JUnit 5 para realizar las pruebas funcionales, de seguridad y de regresión contra el código a integrar en \texttt{main}.
+              \item Ejecuta OWASP ZAP como análisis pasivo de seguridad en modalidad de reporte sin bloquear el flujo.
+              \item Ejecuta Apache JMeter con métricas ligeras en cada Pull Request hacia la rama \texttt{main}.
+          \end{itemize}
     \item \textbf{Manuales:} ejecución dirigida en entorno Docker local sobre navegador web, terminal (\texttt{curl}) y PostgreSQL para validar flujos nuevos y capturar evidencias visuales.
 \end{itemize}
 
@@ -144,6 +148,8 @@ Para considerar aprobado cualquier caso de prueba en Cuidarte+ v2.0, se deben cu
     \item \textbf{Manejo seguro de errores:} los mensajes devueltos al usuario ante fallos deben ser genéricos y descriptivos, evitando exponer \textit{stack traces}, errores SQL o códigos HTTP 500 no controlados.
 \end{enumerate}
 
+\newpage
+
 \subsection{Herramientas, Recursos y Entorno de Pruebas}
 
 \subsubsection{Recursos Humanos}
@@ -171,3 +177,5 @@ Para considerar aprobado cualquier caso de prueba en Cuidarte+ v2.0, se deben cu
     \item \textbf{Navegadores Soportados:} Firefox en Ubuntu (\textit{headless} en CI) y navegadores modernos en pruebas manuales.
     \item \textbf{Datos de prueba:} datos 100\,\% simulados y anonimizados respetando principios éticos de manejo de información clínica.
 \end{itemize}
+
+\newpage

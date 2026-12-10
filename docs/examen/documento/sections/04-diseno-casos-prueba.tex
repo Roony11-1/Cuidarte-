@@ -8,31 +8,31 @@ Los casos de prueba se derivan directamente del plan de pruebas y garantizan la 
     \small
     \begin{longtable}{@{}P{0.18\textwidth}P{0.44\textwidth}P{0.15\textwidth}P{0.19\textwidth}@{}}
         \toprule
-        \textbf{ID del caso} & \textbf{Descripción} & \textbf{Tipo de prueba} & \textbf{Requerimiento asociado} \\
+        \textbf{ID del caso} & \textbf{Descripción}                                                                   & \textbf{Tipo de prueba} & \textbf{Requerimiento asociado}                    \\
         \midrule
         \endfirsthead
         \toprule
-        \textbf{ID del caso} & \textbf{Descripción} & \textbf{Tipo de prueba} & \textbf{Requerimiento asociado} \\
+        \textbf{ID del caso} & \textbf{Descripción}                                                                   & \textbf{Tipo de prueba} & \textbf{Requerimiento asociado}                    \\
         \midrule
         \endhead
         \bottomrule
         \endlastfoot
-        \texttt{AUT-PF-001} & Validación de encriptación de contraseñas (\texttt{bcrypt}) & Funcional & \texttt{RF-2.1}, \texttt{NFR-SEG-2} \\
-        \texttt{GUS-PF-003} & Prevención de acceso de pacientes a listados de administración & Funcional & \texttt{RF-2.5}, \texttt{RB-1}, \texttt{NFR-SEG-4} \\
-        \texttt{GUS-PF-004} & Visualización de columna ``Rol'' en listado de usuarios (v2.0) & Funcional & \texttt{RF-2.6} \\
-        \texttt{GEM-PF-001} & Registro de examen médico con adjuntos en formato PDF (v2.0) & Funcional & \texttt{RF-3.1}, \texttt{RF-4.3} \\
-        \texttt{GEM-PF-003} & Verificación de eliminación lógica de exámenes & Funcional & \texttt{RF-3.3}, \texttt{RF-5.1} \\
-        \texttt{GEM-PF-004} & Visualización de columna ``Documentos'' en listado de exámenes (v2.0) & Funcional & \texttt{RF-4.3} \\
-        \texttt{PAC-PF-001} & Búsqueda de paciente por RUT y visualización de ficha clínica (v2.0) & Funcional & \texttt{RF-2.3} \\
-        \texttt{PAC-PF-002} & Restricción de búsqueda por RUT a rol paciente con HTTP 403 (v2.0) & Funcional & \texttt{RF-2.3}, \texttt{RB-1}, \texttt{NFR-SEG-4} \\
-        \texttt{REG-PF-001} & Registro de usuario con RUT obligatorio y validación de dígito verificador (v2.0) & Funcional & \texttt{RF-2.2} \\
-        \texttt{VIS-PF-001} & Aislamiento de información clínica entre pacientes y autenticación en búsqueda por RUT & Funcional & \texttt{RF-4.1}, \texttt{RB-1}, \texttt{NFR-SEG-4} \\
-        \texttt{AUT-PNF-002} & Validación contra Inyección SQL en inicio de sesión y búsqueda por RUT & No funcional & \texttt{NFR-SEG-5} \\
-        \texttt{AUT-PNF-003} & Protección de formularios contra XSS almacenado & No funcional & \texttt{NFR-SEG-5} \\
-        \texttt{GEM-PNF-002} & Manejo seguro de token JWT adulterado o inválido & No funcional & \texttt{NFR-SEG-9}, \texttt{NFR-SEG-4} \\
-        \texttt{GEM-PNF-001} & Validación de tiempo máximo ($< 10$ s) en subida de documentos & No funcional & \texttt{RF-4.4} \\
-        \texttt{AUT-PNF-001} & Verificación de latencia ($< 300$ ms) en operaciones CRUD y concurrencia & No funcional & \texttt{NFR-PERF-1}, \texttt{NFR-PERF-3} \\
-        \texttt{GUS-PNF-003} & Verificación de flujo con teclado y legibilidad para adultos mayores & No funcional & \texttt{NFR-USAB-1} \\
+        \texttt{AUT-PF-001}  & Validación de encriptación de contraseñas (\texttt{bcrypt})                            & Funcional               & \texttt{RF-2.1}, \texttt{NFR-SEG-2}                \\
+        \texttt{GUS-PF-003}  & Prevención de acceso de pacientes a listados de administración                         & Funcional               & \texttt{RF-2.5}, \texttt{RB-1}, \texttt{NFR-SEG-4} \\
+        \texttt{GUS-PF-004}  & Visualización de columna ``Rol'' en listado de usuarios (v2.0)                         & Funcional               & \texttt{RF-2.6}                                    \\
+        \texttt{GEM-PF-001}  & Registro de examen médico con adjuntos en formato PDF (v2.0)                           & Funcional               & \texttt{RF-3.1}, \texttt{RF-4.3}                   \\
+        \texttt{GEM-PF-003}  & Verificación de eliminación lógica de exámenes                                         & Funcional               & \texttt{RF-3.3}, \texttt{RF-5.1}                   \\
+        \texttt{GEM-PF-004}  & Visualización de columna ``Documentos'' en listado de exámenes (v2.0)                  & Funcional               & \texttt{RF-4.3}                                    \\
+        \texttt{PAC-PF-001}  & Búsqueda de paciente por RUT y visualización de ficha clínica (v2.0)                   & Funcional               & \texttt{RF-2.3}                                    \\
+        \texttt{PAC-PF-002}  & Restricción de búsqueda por RUT a rol paciente con HTTP 403 (v2.0)                     & Funcional               & \texttt{RF-2.3}, \texttt{RB-1}, \texttt{NFR-SEG-4} \\
+        \texttt{REG-PF-001}  & Registro de usuario con RUT obligatorio y validación de dígito verificador (v2.0)      & Funcional               & \texttt{RF-2.2}                                    \\
+        \texttt{VIS-PF-001}  & Aislamiento de información clínica entre pacientes y autenticación en búsqueda por RUT & Funcional               & \texttt{RF-4.1}, \texttt{RB-1}, \texttt{NFR-SEG-4} \\
+        \texttt{AUT-PNF-002} & Validación contra Inyección SQL en inicio de sesión y búsqueda por RUT                 & No funcional            & \texttt{NFR-SEG-5}                                 \\
+        \texttt{AUT-PNF-003} & Protección de formularios contra XSS almacenado                                        & No funcional            & \texttt{NFR-SEG-5}                                 \\
+        \texttt{GEM-PNF-002} & Manejo seguro de token JWT adulterado o inválido                                       & No funcional            & \texttt{NFR-SEG-9}, \texttt{NFR-SEG-4}             \\
+        \texttt{GEM-PNF-001} & Validación de tiempo máximo ($< 10$ s) en subida de documentos                         & No funcional            & \texttt{RF-4.4}                                    \\
+        \texttt{AUT-PNF-001} & Verificación de latencia ($< 300$ ms) en operaciones CRUD y concurrencia               & No funcional            & \texttt{NFR-PERF-1}, \texttt{NFR-PERF-3}           \\
+        \texttt{GUS-PNF-003} & Verificación de flujo con teclado y legibilidad para adultos mayores                   & No funcional            & \texttt{NFR-USAB-1}                                \\
     \end{longtable}
 \end{center}
 \textit{Nota:} En la agrupación ejecutiva de la Sección 5.4, los casos \texttt{PAC-PF-001} y \texttt{PAC-PF-002} se evalúan conjuntamente dentro del flujo de búsqueda por RUT (\texttt{RF-2.3}), consolidando los 14 grupos funcionales y no funcionales reportados.
@@ -198,33 +198,35 @@ La matriz asocia los requerimientos de la ERS 2.0 incluidos en el alcance de las
     \small
     \begin{longtable}{@{}P{0.16\textwidth}P{0.44\textwidth}P{0.18\textwidth}P{0.18\textwidth}@{}}
         \toprule
-        \textbf{Código ERS} & \textbf{Requerimiento} & \textbf{Caso principal} & \textbf{Casos complementarios} \\
+        \textbf{Código ERS} & \textbf{Requerimiento}                                                     & \textbf{Caso principal} & \textbf{Casos complementarios}                                \\
         \midrule
         \endfirsthead
         \toprule
-        \textbf{Código ERS} & \textbf{Requerimiento} & \textbf{Caso principal} & \textbf{Casos complementarios} \\
+        \textbf{Código ERS} & \textbf{Requerimiento}                                                     & \textbf{Caso principal} & \textbf{Casos complementarios}                                \\
         \midrule
         \endhead
         \bottomrule
         \endlastfoot
-        \texttt{RF-2.1} & Registro público con rol paciente por defecto & \texttt{AUT-PF-001} & \texttt{REG-PF-001} \\
-        \texttt{RF-2.2} & Obligatoriedad y validación de RUT en registro (v2.0) & \texttt{REG-PF-001} & -- \\
-        \texttt{RF-2.3} & Búsqueda de pacientes por RUT restringida a médicos y admin (v2.0) & \texttt{PAC-PF-001} & \texttt{PAC-PF-002}, \texttt{VIS-PF-001} \\
-        \texttt{NFR-SEG-2} & Contraseñas con hashing seguro (\texttt{bcrypt}) & \texttt{AUT-PF-001} & -- \\
-        \texttt{RF-2.5} & Administrador visualiza los usuarios registrados & \texttt{GUS-PF-003} & \texttt{GUS-PF-004} \\
-        \texttt{RF-2.6} & Listado de usuarios muestra columna ``Rol'' (v2.0) & \texttt{GUS-PF-004} & -- \\
-        \texttt{RB-1} & El paciente solo tiene permisos de lectura propia & \texttt{GUS-PF-003} & \texttt{VIS-PF-001}, \texttt{PAC-PF-002} \\
-        \texttt{NFR-SEG-4} & Control de acceso por rol en el backend & \texttt{GEM-PNF-002} & \texttt{VIS-PF-001}, \texttt{GUS-PF-003}, \texttt{PAC-PF-002} \\
-        \texttt{RF-3.1} & Médico registra un examen a un paciente & \texttt{GEM-PF-001} & \texttt{GEM-PF-004} \\
-        \texttt{RF-4.3} & Adjuntar hasta 10 documentos exclusivamente en PDF y mostrar conteo (v2.0) & \texttt{GEM-PF-001} & \texttt{GEM-PF-004} \\
-        \texttt{RF-3.3} & Eliminación lógica de examen o documentos con confirmación & \texttt{GEM-PF-003} & -- \\
-        \texttt{RF-5.1} & Auditoría de acciones críticas & \texttt{GEM-PF-003} & -- \\
-        \texttt{RF-4.1} & Paciente visualiza sus exámenes & \texttt{VIS-PF-001} & -- \\
-        \texttt{NFR-SEG-5} & Protección contra XSS e inyección SQL; validación de entradas & \texttt{AUT-PNF-002} & \texttt{AUT-PNF-003} \\
-        \texttt{NFR-SEG-9} & Manejo de sesión mediante token JWT & \texttt{GEM-PNF-002} & -- \\
-        \texttt{RF-4.4} & Subida y descarga de documentos en no más de 10 s & \texttt{GEM-PNF-001} & -- \\
-        \texttt{NFR-PERF-1} & Operaciones CRUD simples en menos de 300 ms & \texttt{AUT-PNF-001} & -- \\
-        \texttt{NFR-PERF-3} & Soporte de 200 usuarios concurrentes & \texttt{AUT-PNF-001} & -- \\
-        \texttt{NFR-USAB-1} & Tipografía legible, contraste y controles grandes para adultos mayores & \texttt{GUS-PNF-003} & -- \\
+        \texttt{RF-2.1}     & Registro público con rol paciente por defecto                              & \texttt{AUT-PF-001}     & \texttt{REG-PF-001}                                           \\
+        \texttt{RF-2.2}     & Obligatoriedad y validación de RUT en registro (v2.0)                      & \texttt{REG-PF-001}     & --                                                            \\
+        \texttt{RF-2.3}     & Búsqueda de pacientes por RUT restringida a médicos y admin (v2.0)         & \texttt{PAC-PF-001}     & \texttt{PAC-PF-002}, \texttt{VIS-PF-001}                      \\
+        \texttt{NFR-SEG-2}  & Contraseñas con hashing seguro (\texttt{bcrypt})                           & \texttt{AUT-PF-001}     & --                                                            \\
+        \texttt{RF-2.5}     & Administrador visualiza los usuarios registrados                           & \texttt{GUS-PF-003}     & \texttt{GUS-PF-004}                                           \\
+        \texttt{RF-2.6}     & Listado de usuarios muestra columna ``Rol'' (v2.0)                         & \texttt{GUS-PF-004}     & --                                                            \\
+        \texttt{RB-1}       & El paciente solo tiene permisos de lectura propia                          & \texttt{GUS-PF-003}     & \texttt{VIS-PF-001}, \texttt{PAC-PF-002}                      \\
+        \texttt{NFR-SEG-4}  & Control de acceso por rol en el backend                                    & \texttt{GEM-PNF-002}    & \texttt{VIS-PF-001}, \texttt{GUS-PF-003}, \texttt{PAC-PF-002} \\
+        \texttt{RF-3.1}     & Médico registra un examen a un paciente                                    & \texttt{GEM-PF-001}     & \texttt{GEM-PF-004}                                           \\
+        \texttt{RF-4.3}     & Adjuntar hasta 10 documentos exclusivamente en PDF y mostrar conteo (v2.0) & \texttt{GEM-PF-001}     & \texttt{GEM-PF-004}                                           \\
+        \texttt{RF-3.3}     & Eliminación lógica de examen o documentos con confirmación                 & \texttt{GEM-PF-003}     & --                                                            \\
+        \texttt{RF-5.1}     & Auditoría de acciones críticas                                             & \texttt{GEM-PF-003}     & --                                                            \\
+        \texttt{RF-4.1}     & Paciente visualiza sus exámenes                                            & \texttt{VIS-PF-001}     & --                                                            \\
+        \texttt{NFR-SEG-5}  & Protección contra XSS e inyección SQL; validación de entradas              & \texttt{AUT-PNF-002}    & \texttt{AUT-PNF-003}                                          \\
+        \texttt{NFR-SEG-9}  & Manejo de sesión mediante token JWT                                        & \texttt{GEM-PNF-002}    & --                                                            \\
+        \texttt{RF-4.4}     & Subida y descarga de documentos en no más de 10 s                          & \texttt{GEM-PNF-001}    & --                                                            \\
+        \texttt{NFR-PERF-1} & Operaciones CRUD simples en menos de 300 ms                                & \texttt{AUT-PNF-001}    & --                                                            \\
+        \texttt{NFR-PERF-3} & Soporte de 200 usuarios concurrentes                                       & \texttt{AUT-PNF-001}    & --                                                            \\
+        \texttt{NFR-USAB-1} & Tipografía legible, contraste y controles grandes para adultos mayores     & \texttt{GUS-PNF-003}    & --                                                            \\
     \end{longtable}
 \end{center}
+
+\newpage
