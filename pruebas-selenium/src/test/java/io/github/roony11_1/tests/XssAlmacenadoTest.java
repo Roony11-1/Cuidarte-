@@ -99,7 +99,7 @@ public class XssAlmacenadoTest extends BaseTest
      */
     @Test
     @DisplayName("AUT-PNF-003 · XSS almacenado en alergias y observaciones médicas")
-    @Disabled 
+    @Disabled("Defecto del sistema Cuidarte+ v2.0")
     void payloadsXssEnCamposDeTexto() throws Exception
     {
         HttpResponse<String> creacion = api.postJson("/pacientes", tokenMedico, cuerpoPaciente());
@@ -118,8 +118,8 @@ public class XssAlmacenadoTest extends BaseTest
         HttpResponse<String> porId = api.get("/pacientes/" + pacienteId, tokenMedico);
 
         HttpResponse<String> porRut = api.get(
-            "/pacientes/buscar/rut/" + URLEncoder.encode(RUT_PRUEBA, StandardCharsets.UTF_8),
-            null
+                "/pacientes/buscar/rut/" + URLEncoder.encode(RUT_PRUEBA, StandardCharsets.UTF_8),
+                tokenMedico
         );
 
         PacienteDao.TextosMedicos almacenado = pacientes.textosMedicos(pacienteId)

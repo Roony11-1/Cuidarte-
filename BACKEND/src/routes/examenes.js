@@ -2,7 +2,6 @@ const express = require("express");
 const { pool } = require("../db");
 const jwt = require("jsonwebtoken");
 const validate = require("../middleware/validate");
-const delayMiddleware = require("../middleware/delay");
 const { examenMedicoSchema, updateExamenMedicoSchema } = require("../validations/examenes");
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || "inseguro";
@@ -43,7 +42,7 @@ function requireRole(req, allowedRoles) {
 }
 
 // Crear examen médico (solo médico y admin)
-router.post("/", delayMiddleware(5000), validate(examenMedicoSchema), async (req, res) => {
+router.post("/", validate(examenMedicoSchema), async (req, res) => {
   try {
     const authCheck = await requireRole(req, ["medico", "admin"]);
     if (authCheck.error) {
@@ -96,7 +95,7 @@ router.post("/", delayMiddleware(5000), validate(examenMedicoSchema), async (req
 });
 
 // Listar exámenes médicos (médico, admin y paciente)
-router.get("/", delayMiddleware(5000), async (req, res) => {
+router.get("/", async (req, res) => {
   try {
     const authUser = getUserFromAuthHeader(req);
     if (!authUser) {
@@ -132,10 +131,13 @@ router.get("/", delayMiddleware(5000), async (req, res) => {
         p.rut AS paciente_rut,
         p.primer_nombre AS paciente_primer_nombre,
         p.apellido_paterno AS paciente_apellido_paterno,
-        p.apellido_materno AS paciente_apellido_materno
+        p.apellido_materno AS paciente_apellido_materno,
+        COALESCE(COUNT(de.id), 0) AS documentos_count,
+        CASE WHEN COUNT(de.id) > 0 THEN true ELSE false END AS tiene_documentos
        FROM examen_medico em
        JOIN tipo_examen_medico tem ON tem.id = em.tipo_examen_medico_id
        JOIN pacientes p ON p.id = em.paciente_id
+       LEFT JOIN documentos_examen de ON de.examen_medico_id = em.id
     `;
     const queryParams = [];
     let paramIndex = 1;
@@ -161,7 +163,7 @@ router.get("/", delayMiddleware(5000), async (req, res) => {
       paramIndex++;
     }
 
-    query += ` ORDER BY em.created_at DESC`;
+    query += ` GROUP BY em.id, tem.nombre, p.rut, p.primer_nombre, p.apellido_paterno, p.apellido_materno ORDER BY em.created_at DESC`;
 
     const result = await pool.query(query, queryParams);
 
@@ -212,11 +214,15 @@ router.get("/:id", async (req, res) => {
         p.rut AS paciente_rut,
         p.primer_nombre AS paciente_primer_nombre,
         p.apellido_paterno AS paciente_apellido_paterno,
-        p.apellido_materno AS paciente_apellido_materno
+        p.apellido_materno AS paciente_apellido_materno,
+        COALESCE(COUNT(de.id), 0) AS documentos_count,
+        CASE WHEN COUNT(de.id) > 0 THEN true ELSE false END AS tiene_documentos
        FROM examen_medico em
        JOIN tipo_examen_medico tem ON tem.id = em.tipo_examen_medico_id
        JOIN pacientes p ON p.id = em.paciente_id
+       LEFT JOIN documentos_examen de ON de.examen_medico_id = em.id
        WHERE em.id = $1
+       GROUP BY em.id, tem.nombre, p.rut, p.primer_nombre, p.apellido_paterno, p.apellido_materno
     `;
     const queryParams = [req.params.id];
 
@@ -307,11 +313,15 @@ router.get("/paciente/:paciente_id", async (req, res) => {
         p.rut AS paciente_rut,
         p.primer_nombre AS paciente_primer_nombre,
         p.apellido_paterno AS paciente_apellido_paterno,
-        p.apellido_materno AS paciente_apellido_materno
+        p.apellido_materno AS paciente_apellido_materno,
+        COALESCE(COUNT(de.id), 0) AS documentos_count,
+        CASE WHEN COUNT(de.id) > 0 THEN true ELSE false END AS tiene_documentos
        FROM examen_medico em
        JOIN tipo_examen_medico tem ON tem.id = em.tipo_examen_medico_id
        JOIN pacientes p ON p.id = em.paciente_id
+       LEFT JOIN documentos_examen de ON de.examen_medico_id = em.id
        WHERE em.paciente_id = $1
+       GROUP BY em.id, tem.nombre, p.rut, p.primer_nombre, p.apellido_paterno, p.apellido_materno
        ORDER BY em.created_at DESC`,
       [req.params.paciente_id]
     );
@@ -327,7 +337,7 @@ router.get("/paciente/:paciente_id", async (req, res) => {
 });
 
 // Actualizar examen médico (médico y admin)
-router.put("/:id", delayMiddleware(5000), validate(updateExamenMedicoSchema), async (req, res) => {
+router.put("/:id", validate(updateExamenMedicoSchema), async (req, res) => {
   try {
     const authCheck = await requireRole(req, ["medico", "admin"]);
     if (authCheck.error) {

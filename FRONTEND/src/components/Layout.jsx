@@ -83,9 +83,12 @@ export default function Layout() {
     },
   ];
 
-  const filteredMenuItems = menuItems.filter((item) =>
-    item.roles.includes(role || "")
-  );
+  const filteredMenuItems = menuItems.filter((item) => {
+    // Normalizar el rol para comparación (lowercase y sin espacios)
+    const normalizedRole = role ? role.toLowerCase().trim() : "";
+    const normalizedItemRoles = item.roles.map(r => r.toLowerCase().trim());
+    return normalizedItemRoles.includes(normalizedRole);
+  });
 
   const handleMenuOpen = (event) => {
     setAnchorEl(event.currentTarget);

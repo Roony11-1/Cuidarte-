@@ -4,7 +4,12 @@ export const pacienteSchema = yup.object().shape({
   rut: yup
     .string()
     .required("El RUT es requerido")
-    .matches(/^([0-9]{1,2}(\.[0-9]{3})*-[0-9kK]|[0-9]+-[0-9kK])$/, "El RUT debe tener formato válido (ej: 12.345.678-9 o 12345678-9)"),
+    .test("rut-format", "El RUT debe tener formato válido (ej: 12.345.678-9 o 12345678-9)", function(value) {
+      if (!value) return true; // Si está vacío, el required ya lo maneja
+      // Validar formato con o sin puntos
+      const rutRegex = /^([0-9]{1,2}(\.[0-9]{3})*-[0-9kK]|[0-9]+-[0-9kK])$/;
+      return rutRegex.test(value);
+    }),
   primer_nombre: yup
     .string()
     .required("El primer nombre es requerido")

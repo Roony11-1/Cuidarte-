@@ -2,7 +2,6 @@ const express = require("express");
 const { pool } = require("../db");
 const jwt = require("jsonwebtoken");
 const validate = require("../middleware/validate");
-const delayMiddleware = require("../middleware/delay");
 const { pacienteSchema, updatePacienteSchema } = require("../validations/pacientes");
 const { normalizeRut } = require("../utils/rut");
 const router = express.Router();
@@ -142,7 +141,7 @@ router.post("/", validate(pacienteSchema), async (req, res) => {
 });
 
 // Listar pacientes (médico y admin)
-router.get("/", delayMiddleware(5000), async (req, res) => {
+router.get("/", async (req, res) => {
   try {
     const authCheck = await requireRole(req, ["medico", "admin"]);
     if (authCheck.error) {
@@ -245,9 +244,17 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// Buscar paciente por RUT (público para pacientes)
+// Buscar paciente por RUT (médico y admin)
 router.get("/buscar/rut/:rut", async (req, res) => {
   try {
+    const authCheck = await requireRole(req, ["medico", "admin"]);
+    if (authCheck.error) {
+      return res.status(authCheck.status).json({
+        error: authCheck.error,
+        glosa: "No tiene permisos para realizar esta acción",
+      });
+    }
+
     const { rut } = req.params;
     const normalizedRut = normalizeRut(rut);
     

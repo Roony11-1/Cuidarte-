@@ -2,7 +2,6 @@ const express = require("express");
 const multer = require("multer");
 const { pool } = require("../db");
 const jwt = require("jsonwebtoken");
-const delayMiddleware = require("../middleware/delay");
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || "inseguro";
 
@@ -13,16 +12,10 @@ const upload = multer({
     fileSize: 10 * 1024 * 1024, // 10MB
   },
   fileFilter: (req, file, cb) => {
-    const allowedMimes = [
-      "application/pdf",
-      "image/jpeg",
-      "image/jpg",
-      "image/png"
-    ];
-    if (allowedMimes.includes(file.mimetype)) {
+    if (file.mimetype === "application/pdf") {
       cb(null, true);
     } else {
-      cb(new Error("Solo se permiten archivos PDF, JPG o PNG"), false);
+      cb(new Error("Solo se permiten archivos PDF"), false);
     }
   },
 });
@@ -62,8 +55,8 @@ function requireRole(req, allowedRoles) {
   });
 }
 
-// Subir documento de examen (médico y admin)
-router.post("/", delayMiddleware(5000), upload.single("documento"), async (req, res) => {
+// Subir documentos de examen (médico y admin)
+router.post("/", upload.array("documentos", 10), async (req, res) => {
   try {
     const authCheck = await requireRole(req, ["medico", "admin"]);
     if (authCheck.error) {
@@ -83,31 +76,33 @@ router.post("/", delayMiddleware(5000), upload.single("documento"), async (req, 
       });
     }
 
-    if (!req.file) {
+    if (!req.files || req.files.length === 0) {
       return res.status(400).json({
         error: "Error de validación",
-        glosa: "Debe subir un documento",
+        glosa: "Debe subir al menos un documento",
       });
     }
 
-    const result = await pool.query(
-      `INSERT INTO documentos_examen (
-        examen_medico_id, paciente_id, documento, nombre_archivo
-      ) VALUES ($1, $2, $3, $4) RETURNING id, nombre_archivo, created_at`,
-      [examen_medico_id, paciente_id, req.file.buffer, req.file.originalname]
-    );
-
-    const documento = result.rows[0];
+    const documentos = [];
+    for (const file of req.files) {
+      const result = await pool.query(
+        `INSERT INTO documentos_examen (
+          examen_medico_id, paciente_id, documento, nombre_archivo
+        ) VALUES ($1, $2, $3, $4) RETURNING id, nombre_archivo, created_at`,
+        [examen_medico_id, paciente_id, file.buffer, file.originalname]
+      );
+      documentos.push(result.rows[0]);
+    }
 
     await pool.query(
       "INSERT INTO auditoria (usuario_id, accion) VALUES ($1, $2)",
       [
         authUser?.usuarioId || null,
-        `DOCUMENTOS_CREAR: subió documento "${documento.nombre_archivo}" para examen ID ${examen_medico_id}`,
+        `DOCUMENTOS_CREAR: subió ${documentos.length} documento(s) para examen ID ${examen_medico_id}`,
       ]
     );
 
-    res.status(201).json({ documento });
+    res.status(201).json({ documentos });
   } catch (err) {
     console.error(err);
     res.status(500).json({
@@ -233,18 +228,8 @@ router.get("/:id", async (req, res) => {
       });
     }
 
-    // Detectar el tipo MIME basado en la extensión del archivo
-    const extension = documento.nombre_archivo.split('.').pop().toLowerCase();
-    let contentType = "application/pdf";
-    if (['jpg', 'jpeg'].includes(extension)) {
-      contentType = "image/jpeg";
-    } else if (extension === 'png') {
-      contentType = "image/png";
-    } else if (extension === 'pdf') {
-      contentType = "application/pdf";
-    }
-    
-    res.setHeader("Content-Type", contentType);
+    // Todos los documentos son PDF
+    res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
       "Content-Disposition",
       `attachment; filename="${documento.nombre_archivo}"`
