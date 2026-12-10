@@ -70,8 +70,7 @@ class JtlResultValidator:
 
         latencies = [float(row["elapsed"]) for row in perf_rows]
         errors = [row for row in perf_rows if row.get("success", "").lower() != "true"]
-        err_5xx = 
-        [
+        err_5xx = [
             row
             for row in perf_rows
             if row.get("responseCode", "").isdigit() and 500 <= int(row["responseCode"]) < 600

@@ -10,8 +10,7 @@ class ApiPrefixes:
     tipo_examen: str
 
     def to_dict(self) -> dict[str, str]:
-        return 
-        {
+        return {
             "auth": self.auth,
             "pacientes": self.pacientes,
             "tipo_examen": self.tipo_examen,
@@ -37,8 +36,7 @@ class OpenApiRouteResolver:
         pacientes_prefix = cls._find_collection_path(paths, keywords=("paciente",))
         tipo_examen_prefix = cls._find_collection_path(paths, keywords=("tipo", "examen"))
 
-        missing = 
-        [
+        missing = [
             name
             for name, value in (
                 ("auth", auth_prefix),

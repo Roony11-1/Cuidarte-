@@ -38,8 +38,7 @@ class JmxPlanBuilder:
         threads: int = 1,
         loops: int = 1,
         ramp_time: int = 1) -> ET.Element:
-        tag_map = 
-        {
+        tag_map = {
             "setup": ("SetupThreadGroup", "SetupThreadGroupGui"),
             "normal": ("ThreadGroup", "ThreadGroupGui"),
             "teardown": ("PostThreadGroup", "PostThreadGroupGui"),
