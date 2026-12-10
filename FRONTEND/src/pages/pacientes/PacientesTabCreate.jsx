@@ -27,6 +27,7 @@ export default function PacientesTabCreate({
   onSuccess,
   initialValues: propInitialValues,
   pacienteId,
+  onCancel,
 }) {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -85,20 +86,6 @@ export default function PacientesTabCreate({
 
   return (
     <Stack spacing={3}>
-      {pacienteId && (
-        <div className="flex flex-row gap-4">
-          <PersonIcon className="text-primary" sx={{ fontSize: 40 }} />
-          <div className="flex flex-col pt-1">
-            <Typography variant="h5" color="primary">
-              Editar Cliente
-            </Typography>
-            <Typography variant="body" className="!pt-1 !mt-0 text-gray-800">
-              Actualiza la información del cliente en el sistema. Puedes
-              modificar todos los datos del cliente según tus permisos.
-            </Typography>
-          </div>
-        </div>
-      )}
 
       <Card sx={{ boxShadow: "0 2px 0px rgba(0,0,0,0.1)" }}>
         <CardContent className="!p-6">
@@ -484,13 +471,24 @@ export default function PacientesTabCreate({
 
               {/* Botones */}
               <Stack direction="row" spacing={2} justifyContent="flex-end">
-                <Button
-                  variant="outlined"
-                  onClick={() => navigate("/pacientes")}
-                  disabled={loading}
-                >
-                  Cancelar
-                </Button>
+                {onCancel && (
+                  <Button
+                    variant="outlined"
+                    onClick={onCancel}
+                    disabled={loading}
+                  >
+                    Cancelar
+                  </Button>
+                )}
+                {!onCancel && (
+                  <Button
+                    variant="outlined"
+                    onClick={() => navigate("/pacientes")}
+                    disabled={loading}
+                  >
+                    Cancelar
+                  </Button>
+                )}
                 <Button
                   type="submit"
                   variant="contained"

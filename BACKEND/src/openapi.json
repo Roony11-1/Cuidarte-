@@ -4,7 +4,7 @@
     "title": "cuidarteplus API (español)",
     "version": "1.0.0"
   },
-  "servers": [{ "url": "http://localhost:4444" }],
+  "servers": [{ "url": "http://localhost:4445" }],
   "paths": {
     "/autenticacion/login": {
       "post": {
@@ -482,8 +482,8 @@
     },
     "/documentos": {
       "post": {
-        "summary": "Subir documento de examen",
-        "description": "Sube un documento asociado a un examen médico. Requiere rol de médico o admin. Solo se permite un archivo por examen (PDF, JPG, PNG).",
+        "summary": "Subir documentos de examen",
+        "description": "Sube uno o más documentos asociados a un examen médico. Requiere rol de médico o admin. Se pueden subir hasta 10 archivos (solo PDF).",
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
@@ -494,33 +494,36 @@
                 "properties": {
                   "examen_medico_id": { "type": "integer" },
                   "paciente_id": { "type": "integer" },
-                  "documento": {
-                    "type": "string",
-                    "format": "binary",
-                    "description": "Un archivo (PDF, JPG, PNG)"
+                  "documentos": {
+                    "type": "array",
+                    "items": { "type": "string", "format": "binary" },
+                    "description": "Hasta 10 archivos (solo PDF)"
                   }
                 },
-                "required": ["examen_medico_id", "paciente_id", "documento"]
+                "required": ["examen_medico_id", "paciente_id", "documentos"]
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Documento subido",
+            "description": "Documentos subidos",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "documento": {
-                      "type": "object",
-                      "properties": {
-                        "id": { "type": "integer" },
-                        "nombre_archivo": { "type": "string" },
-                        "created_at": {
-                          "type": "string",
-                          "format": "date-time"
+                    "documentos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "integer" },
+                          "nombre_archivo": { "type": "string" },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
                         }
                       }
                     }
@@ -570,7 +573,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Archivo (PDF, JPG o PNG)",
+            "description": "Archivo PDF",
             "content": {
               "application/pdf": {
                 "schema": { "type": "string", "format": "binary" }

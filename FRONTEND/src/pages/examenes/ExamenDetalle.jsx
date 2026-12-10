@@ -79,10 +79,10 @@ export default function ExamenDetalle() {
   const onDrop = async (acceptedFiles) => {
     if (!examen) return;
 
-    if (acceptedFiles.length === 0) return;
-
     const formData = new FormData();
-    formData.append("documento", acceptedFiles[0]);
+    acceptedFiles.forEach((file) => {
+      formData.append("documentos", file);
+    });
     formData.append("examen_medico_id", examen.id);
     formData.append("paciente_id", examen.paciente_id);
 
@@ -93,11 +93,11 @@ export default function ExamenDetalle() {
           "Content-Type": "multipart/form-data",
         },
       });
-      toast.success("Documento subido exitosamente");
+      toast.success("Documentos subidos exitosamente");
       setOpenUpload(false);
       loadExamen();
     } catch {
-      toast.error("Error al subir documento");
+      toast.error("Error al subir documentos");
     } finally {
       setUploading(false);
     }
@@ -107,10 +107,8 @@ export default function ExamenDetalle() {
     onDrop,
     accept: {
       "application/pdf": [".pdf"],
-      "image/jpeg": [".jpg", ".jpeg"],
-      "image/png": [".png"],
     },
-    multiple: false,
+    multiple: true,
   });
 
   if (loading) {
@@ -270,7 +268,7 @@ export default function ExamenDetalle() {
                   onClick={() => setOpenUpload(true)}
                   size="small"
                 >
-                  Subir Documento
+                  Subir Documentos
                 </Button>
               )}
             </Stack>
@@ -339,7 +337,7 @@ export default function ExamenDetalle() {
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle>Subir Documento</DialogTitle>
+        <DialogTitle>Subir Documentos</DialogTitle>
         <DialogContent>
           <Box
             {...getRootProps()}
@@ -362,18 +360,18 @@ export default function ExamenDetalle() {
             <UploadIcon sx={{ fontSize: 48, color: "text.secondary", mb: 2 }} />
             <Typography variant="h6" sx={{ mb: 1 }}>
               {isDragActive
-                ? "Suelta el archivo aquí"
-                : "Arrastra un archivo aquí"}
+                ? "Suelta los archivos aquí"
+                : "Arrastra archivos aquí"}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              o haz clic para seleccionar un archivo
+              o haz clic para seleccionar archivos
             </Typography>
             <Typography
               variant="caption"
               color="text.secondary"
               sx={{ mt: 1, display: "block" }}
             >
-              Formatos permitidos: PDF, JPG, PNG (máximo 10MB)
+              Solo se permiten archivos PDF (máximo 10MB por archivo)
             </Typography>
           </Box>
         </DialogContent>

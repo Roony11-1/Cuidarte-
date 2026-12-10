@@ -120,12 +120,42 @@ router.get("/", async (req, res) => {
       });
     }
 
-    // Listar todos los usuarios del sistema
-    const result = await pool.query(
-      `SELECT u.id, u.nombre_usuario, u.correo, u.created_at 
-       FROM usuarios u
-       ORDER BY u.id DESC`
-    );
+    // Listar todos los usuarios del sistema con sus roles
+    // Si tiene empresaId, usar empresa_usuarios; si no, usar usuario_roles (sistema médico)
+    let result;
+    
+    if (authUser.empresaId) {
+      // Sistema con empresas
+      result = await pool.query(
+        `SELECT 
+          u.id, 
+          u.nombre_usuario, 
+          u.correo, 
+          u.created_at,
+          r.nombre AS rol_nombre,
+          r.nombre AS rol
+         FROM usuarios u
+         LEFT JOIN empresa_usuarios eu ON eu.usuario_id = u.id AND eu.empresa_id = $1
+         LEFT JOIN roles r ON r.id = eu.rol_id
+         ORDER BY u.id DESC`,
+        [authUser.empresaId]
+      );
+    } else {
+      // Sistema médico (sin empresas)
+      result = await pool.query(
+        `SELECT 
+          u.id, 
+          u.nombre_usuario, 
+          u.correo, 
+          u.created_at,
+          r.nombre AS rol_nombre,
+          r.nombre AS rol
+         FROM usuarios u
+         LEFT JOIN usuario_roles ur ON ur.usuario_id = u.id
+         LEFT JOIN roles r ON r.id = ur.rol_id
+         ORDER BY u.id DESC`
+      );
+    }
 
     res.json(result.rows);
   } catch (err) {

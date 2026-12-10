@@ -285,6 +285,10 @@ ALTER TABLE public.auditoria ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
     CACHE 1
 );
 
+--
+-- Data for Name: roles; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
 INSERT INTO public.usuarios OVERRIDING SYSTEM VALUE VALUES (1, 'admin', 'admin', 'admin@cuidarteplus.com');
 INSERT INTO public.usuarios OVERRIDING SYSTEM VALUE VALUES (2, 'medico', 'medico', 'medico@cuidarteplus.com');
 INSERT INTO public.usuarios OVERRIDING SYSTEM VALUE VALUES (3, 'paciente', 'paciente', 'paciente@cuidarteplus.com');

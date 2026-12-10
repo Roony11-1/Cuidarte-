@@ -107,7 +107,7 @@ export default function UsuariosTabList({ items, onDelete }) {
         Cell: ({ row }) => {
           // Verificar si es administrador (puede ser "admin" o "administrador")
           const esAdmin = role === "admin" || role === "administrador";
-          
+
           // Los administradores pueden editar cualquier usuario
           // Los editores solo pueden editar su propio usuario
           const puedeEditar =
@@ -172,15 +172,6 @@ export default function UsuariosTabList({ items, onDelete }) {
 
   return (
     <CardContent className="!p-0 bg-white">
-      <div className="px-6 py-8">
-        <Typography variant="h6" sx={{ fontWeight: 600 }}>
-          Usuarios registrados en tu empresa
-        </Typography>
-        <Typography variant="body" color="text.secondary">
-          El siguiente listado muestra todos los usuarios registrados en tu
-          empresa y quienes tienen acceso a los datos dependiendo de su rol.
-        </Typography>
-      </div>
       <MaterialReactTable
         columns={columns}
         data={items}

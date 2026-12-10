@@ -31,3 +31,7 @@ BACKEND/uploads/*
 
 # Documentos PDF generados
 docs/examen/**/*.pdf
+evidencia-*.txt
+resultados-*.txt
+evidencias/
+evidencias-v2/

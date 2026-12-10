@@ -15,8 +15,13 @@ export default function AuthProvider({ children }) {
 
   // Obtener el rol del usuario desde el token decodificado
   const role = useMemo(() => {
+    // Intentar obtener el rol desde rolNombre
     if (user?.rolNombre) {
-      return user.rolNombre;
+      return user.rolNombre.toLowerCase().trim();
+    }
+    // Si el usuario tiene roles array, tomar el primero
+    if (user?.roles && Array.isArray(user.roles) && user.roles.length > 0) {
+      return user.roles[0].nombre?.toLowerCase().trim() || null;
     }
     // Fallback para compatibilidad con roles antiguos
     if (user?.rolId === 1) return "admin";

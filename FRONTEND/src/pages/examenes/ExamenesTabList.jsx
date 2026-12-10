@@ -15,6 +15,9 @@ import { MRT_Localization_ES } from "material-react-table/locales/es";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CancelIcon from "@mui/icons-material/Cancel";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { api } from "../../lib/api";
@@ -105,7 +108,41 @@ export default function ExamenesTabList({ items, onLoad, onEdit }) {
           return fecha ? new Date(fecha).toLocaleDateString("es-CL") : "-";
         },
       },
-
+      {
+        id: "documentos",
+        header: "Documentos",
+        size: 130,
+        enableColumnFilter: false,
+        enableSorting: false,
+        Cell: ({ row }) => {
+          const tieneDocumentos =
+            row.original.tiene_documentos || row.original.documentos_count > 0;
+          const documentosCount = row.original.documentos_count || 0;
+          return (
+            <Stack direction="row" spacing={1} alignItems="center">
+              {tieneDocumentos ? (
+                <>
+                  <CheckCircleIcon fontSize="small" color="success" />
+                  <Typography variant="body2" color="success.main">
+                    {documentosCount > 0
+                      ? `${documentosCount} documento${
+                          documentosCount > 1 ? "s" : ""
+                        }`
+                      : "Sí"}
+                  </Typography>
+                </>
+              ) : (
+                <>
+                  <CancelIcon fontSize="small" color="disabled" />
+                  <Typography variant="body2" color="text.secondary">
+                    Sin documentos
+                  </Typography>
+                </>
+              )}
+            </Stack>
+          );
+        },
+      },
       {
         id: "acciones",
         header: "Acciones",

@@ -25,7 +25,10 @@ const registerSchema = yup.object().shape({
     .max(255, "El correo no puede exceder 255 caracteres"),
   rut: yup
     .string()
-    .matches(/^([0-9]{1,2}(\.[0-9]{3})*-[0-9kK]|[0-9]+-[0-9kK])$/, "El RUT debe tener formato válido (ej: 12.345.678-9 o 12345678-9)")
+    .matches(
+      /^([0-9]{1,2}(\.[0-9]{3})*-[0-9kK]|[0-9]+-[0-9kK])$/,
+      "El RUT debe tener formato válido (ej: 12.345.678-9 o 12345678-9)"
+    )
     .optional(),
 });
 
@@ -122,7 +125,7 @@ export default function Register() {
                     htmlFor="rut"
                     className="block text-sm font-medium text-gray-700 mb-2"
                   >
-                    RUT (opcional)
+                    RUT *
                   </label>
                   <Field
                     id="rut"
@@ -131,7 +134,10 @@ export default function Register() {
                     data-testid="input-registro-rut"
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent hover:border-secondary transition-colors"
                     onBlur={(e) => {
-                      const formatted = formatRut(e.target.value, RutFormat.DOTS_DASH);
+                      const formatted = formatRut(
+                        e.target.value,
+                        RutFormat.DOTS_DASH
+                      );
                       setFieldValue("rut", formatted);
                     }}
                   />
