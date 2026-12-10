@@ -1,0 +1,133 @@
+% =============================================================================
+% 05b-resultados-v2.tex
+% Resultados de la regresión sobre la versión 2.0 (Examen Transversal, Caso B)
+% =============================================================================
+
+\newcommand{\evidencia}[3]{%
+    \begin{figure}[H]
+        \centering
+        \IfFileExists{assets/#1}%
+            {\includegraphics[width=0.86\textwidth,height=0.40\textheight,keepaspectratio]{assets/#1}}%
+            {\fbox{\parbox{0.8\textwidth}{\centering Falta la captura \texttt{\detokenize{#1}}}}}
+        \caption{#2}
+        \label{#3}
+    \end{figure}
+}
+
+\subsection{Resultados de la regresión sobre la versión 2.0}
+
+Se ejecutó el conjunto completo de pruebas Selenium/JUnit contra la versión 2.0
+desplegada en Docker, con todas las pruebas habilitadas salvo las de formatos DOC y
+PPT, que quedan fuera del alcance del ERS 2.0 (solo se admite PDF). Los resultados
+provienen de los reportes de Surefire de la corrida final.
+
+\begin{center}
+    \small
+    \begin{tabularx}{0.85\textwidth}{@{}Y C{0.2\textwidth}@{}}
+        \toprule
+        \textbf{Indicador} & \textbf{Valor} \\
+        \midrule
+        Pruebas definidas & 33 \\
+        Pruebas omitidas (DOC y PPT, fuera de alcance) & 2 \\
+        Pruebas ejecutadas & 31 \\
+        Pruebas aprobadas & 22 \\
+        Pruebas fallidas & 9 \\
+        Porcentaje de aprobación & 71\,\% \\
+        Criterio de salida del plan & 95\,\% \\
+        \bottomrule
+    \end{tabularx}
+\end{center}
+
+El porcentaje de aprobación (22 de 31) no alcanza el criterio de salida del 95\,\%
+definido en el plan de pruebas.
+
+\subsubsection{Estado de los incidentes de la versión 1.1 en la versión 2.0}
+
+\begin{center}
+    \small
+    \begin{tabularx}{\textwidth}{@{}P{0.12\textwidth}Y P{0.17\textwidth}@{}}
+        \toprule
+        \textbf{ID} & \textbf{Evidencia en la versión 2.0} & \textbf{Estado} \\
+        \midrule
+        INC-DIN-01 & La contraseña sigue almacenada en texto plano (\texttt{ContraseñaEncriptadaTest}). & Persiste \\
+        INC-DIN-02 & Los formatos DOC y PPT ya no aplican (solo PDF). Con un PDF de 11~MB el examen se crea sin documento y el mensaje no indica el máximo de 10~MB. & Persiste parcialmente \\
+        INC-DIN-03 & El borrado sigue siendo físico: el examen no se conserva tras eliminarlo. & Persiste \\
+        INC-DIN-04 & El backend acepta y devuelve \texttt{<script>} e \texttt{<img onerror>} sin sanear, también por la nueva búsqueda por RUT. & Persiste \\
+        INC-DIN-05 & Se eliminó el retardo artificial del backend (\texttt{delay.js}). Pendiente confirmar la latencia con JMeter. & Por confirmar \\
+        INC-DIN-06 & La búsqueda por RUT sin token responde 401 y con rol paciente responde 403. & Corregido \\
+        \bottomrule
+    \end{tabularx}
+\end{center}
+
+\subsubsection{Defectos nuevos detectados en la versión 2.0}
+
+\begin{center}
+    \small
+    \begin{longtable}{@{}P{0.12\textwidth}P{0.18\textwidth}P{0.46\textwidth}P{0.14\textwidth}@{}}
+        \toprule
+        \textbf{ID} & \textbf{Caso} & \textbf{Defecto} & \textbf{Criticidad} \\
+        \midrule
+        \endfirsthead
+        \toprule
+        \textbf{ID} & \textbf{Caso} & \textbf{Defecto} & \textbf{Criticidad} \\
+        \midrule
+        \endhead
+        \bottomrule
+        \endlastfoot
+        INC-DIN-07 & VIS-PF-001 & El detalle de un examen (\texttt{GET /examenes/:id}) responde HTTP 500 cuando lo consulta un paciente: el paciente no puede ver sus propios exámenes. & Alta \\
+        INC-DIN-08 & REG-PF-001 & El registro permite crear un usuario sin RUT, aunque el RUT es obligatorio. & Media \\
+        INC-DIN-09 & REG-PF-001 & El registro acepta un RUT con dígito verificador inválido (por ejemplo \texttt{22342700-0}). & Media \\
+        INC-DIN-10 & GEM-PF-001 & Al adjuntar 11 PDF no se almacena ninguno y el mensaje de error no explica el límite de 10 documentos. & Media \\
+        INC-DIN-11 & GEM-PF-001 & Al adjuntar una imagen el formulario informa ``0 archivo(s) listo(s) para subir'' sin indicar que solo se admite PDF. & Baja \\
+    \end{longtable}
+\end{center}
+
+\subsubsection{INC-DIN-07 · El paciente no puede consultar el detalle de sus exámenes}
+
+\begin{fieldtable}
+    \fieldrow{Caso / Requerimiento}{VIS-PF-001 · RF-4.1, RB-1}
+    \fieldrow{Criticidad}{Alta}
+    \fieldrow{Descripción}{Para el rol paciente, \texttt{GET /examenes/:id} falla con HTTP 500 y el mensaje \texttt{argument of AND must be type boolean, not type text}. El filtro por paciente se agrega al final de una consulta que termina en \texttt{GROUP BY}, y PostgreSQL lo interpreta como parte de esa cláusula. Médico y administrador no se ven afectados.}
+    \fieldrow{Pasos para reproducir}{%
+        \begin{enumerate}[nosep,leftmargin=*]
+            \item Iniciar sesión con el usuario \texttt{paciente}.
+            \item Abrir un examen propio desde ``Mis Resultados''.
+        \end{enumerate}%
+    }
+    \fieldrow{Esperado vs. obtenido}{Esperado: HTTP 200 con el detalle del examen. Obtenido: HTTP 500 y la pantalla ``Error al cargar examen''.}
+    \fieldrow{Impacto}{El paciente no puede consultar sus resultados desde el detalle, lo que afecta el objetivo principal del portal. Es una regresión introducida por la versión 2.0 al agregar el conteo de documentos.}
+    \fieldrow{Recomendación}{Agregar el filtro del paciente a la cláusula \texttt{WHERE}, antes de \texttt{GROUP BY}, y cubrir el caso con una prueba de regresión.}
+\end{fieldtable}
+
+\evidencia{15_paciente_detalle_examen_error500.png}{Error HTTP 500 al consultar el detalle de un examen desde el perfil paciente (INC-DIN-07).}{fig:v2-error500}
+
+\subsubsection{Evidencia de las funcionalidades nuevas de la versión 2.0}
+
+\evidencia{01_usuarios_columna_rol.png}{El listado de usuarios muestra la columna ``Rol'' (cambio 6).}{fig:v2-rol}
+\evidencia{02_pacientes_buscador.png}{La pantalla de pacientes ofrece solo la búsqueda por RUT (cambio 3).}{fig:v2-buscador}
+\evidencia{03_pacientes_ficha.png}{Ficha del paciente con sus datos y exámenes tras buscar por RUT.}{fig:v2-ficha}
+\evidencia{04_pacientes_rut_invalido.png}{Búsqueda de un RUT inexistente: la pantalla informa que no fue encontrado.}{fig:v2-rut-inexistente}
+\evidencia{05_examenes_columna_documentos.png}{El listado de exámenes muestra la columna ``Documentos'' (cambio 2).}{fig:v2-columna-documentos}
+\evidencia{10_medico_busqueda_rut.png}{El rol médico puede buscar pacientes por RUT (cambio 4).}{fig:v2-medico-rut}
+
+\subsubsection{Evidencia del control de acceso}
+
+\evidencia{prueba_de_API_con_curl.png}{Consulta de \texttt{GET /pacientes/buscar/rut/:rut} sin token: HTTP 401.}{fig:v2-curl}
+\evidencia{11_paciente_sin_acceso.png}{El rol paciente no accede a la pantalla de pacientes.}{fig:v2-paciente-1}
+\evidencia{11_paciente_sin_acceso_2.png}{El rol paciente no accede a la pantalla de usuarios (``No autorizado'').}{fig:v2-paciente-2}
+\evidencia{12_paciente_sus_examenes.png}{El paciente visualiza únicamente sus propios exámenes en el listado.}{fig:v2-paciente-examenes}
+
+\subsubsection{Evidencia de la carga de documentos}
+
+\evidencia{06a_examen_un_pdf_ok.png}{Examen creado con un PDF: el listado muestra ``1 documento''.}{fig:v2-un-pdf}
+\evidencia{06b_examen_cuatro_pdf_ok.png}{Examen creado con cuatro PDF: el listado muestra ``4 documentos'' (conteo correcto).}{fig:v2-cuatro-pdf}
+\evidencia{07_examen_rechaza_imagen.png}{Al adjuntar una imagen no se encola ningún archivo y el mensaje no explica el motivo (INC-DIN-11).}{fig:v2-imagen}
+\evidencia{08_examen_limite_10_sin_documentos.png}{Con más de 10 PDF el examen queda ``Sin documentos'' y el mensaje es genérico (INC-DIN-10).}{fig:v2-limite}
+
+\subsubsection{Evidencia de la validación del RUT en el registro}
+
+\evidencia{registrar_usuario_sin_rut.png}{Intento de registro de usuario sin ingresar RUT (INC-DIN-08).}{fig:v2-sin-rut}
+\evidencia{registrar_usuario_sin_rut_2.png}{Confirmación de creación de cuenta sin RUT obligatorio (INC-DIN-08).}{fig:v2-sin-rut-2}
+\evidencia{registrar_usuario_rut_invalido.png}{Validación de formato ante RUT mal estructurado en el registro.}{fig:v2-rut-invalido}
+\evidencia{registrar_usuario_dv_invalido.png}{Registro con dígito verificador (módulo 11) incorrecto (INC-DIN-09).}{fig:v2-dv-invalido}
+\evidencia{registrar_usuario_dv_invalido_2.png}{Aceptación de cuenta a pesar de tener dígito verificador inválido (INC-DIN-09).}{fig:v2-dv-invalido-2}

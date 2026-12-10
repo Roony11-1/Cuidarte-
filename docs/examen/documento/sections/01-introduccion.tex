@@ -1,34 +1,21 @@
 \section{Introducción}
 
 \subsection{Contexto del software}
+Cuidarte+ es una aplicación web multicapa desarrollada por CreaLab Spa, orientada a centros de salud, cuya arquitectura se compone de un frontend en React que consume una API RESTful implementada en Express, operando sobre una base de datos PostgreSQL. El sistema centraliza la gestión de pacientes, exámenes médicos, documentos clínicos y el registro de auditoría de acciones de usuario, contemplando tres roles principales: administrador, médico y paciente, cada uno con distintos niveles de acceso y permisos. Dado que la plataforma procesa datos personales y clínicos de carácter sensible bajo estándares de cifrado, autenticación basada en JWT y comunicación segura mediante TLS, su evaluación de seguridad y calidad resulta crítica antes de su despliegue en un entorno productivo.
 
-\textbf{Cuidarte+} es una aplicación web multicapa desarrollada por \textbf{CrealLab Spa}, orientada a
-centros de salud, cuya arquitectura se compone de un frontend en React que consume
-una API RESTful implementada en Express, operando sobre una base de datos
-PostgreSQL. El sistema centraliza la gestión de pacientes, exámenes médicos, documentos clínicos y el registro de auditoría de acciones de usuario, contemplando tres roles principales: administrador, médico y paciente; cada uno con distintos niveles de acceso y permisos. Por lo tanto, el sistema procesa datos personales y clínicos de carácter sensible, que debe operar bajo estándares de cifrado, autenticación basada en
-\textbf{JWT} y comunicación cifrada mediante \textbf{TSL}, su evaluación de seguridad y calidad resulta crítica antes de su implementación en un entorno productivo.
-
-El sistema ya fue probado con anterioridad en su \textbf{versión 1.1}, el presente informe aplicara el plan de pruebas ajustado para la \textbf{versión 2.0}
+El sistema fue evaluado previamente en su versión 1.1. En su versión 2.0 (ERS 2.0), la aplicación incorpora nuevos controles y funcionalidades clínicas: registro público con obligatoriedad y validación de RUT, búsqueda de pacientes por RUT restringida exclusivamente a perfiles médicos y administrativos, visualización explícita de roles en la gestión de usuarios, y carga múltiple de adjuntos clínicos exclusivamente en formato PDF (hasta 10 documentos por examen con conteo visible en el listado). El presente informe actualiza y aplica el plan de pruebas sobre la versión 2.0, integrando pruebas de regresión respecto a los hallazgos de la versión anterior.
 
 \subsection{Propósito}
-
-El presente informe tiene como propósito establecer los criterios de calidad y seguridad
-exigibles al sistema Cuidarte+, así como definir un plan de pruebas orientado a verificar
-el cumplimiento de los requerimientos funcionales y no funcionales especificados en el
-documento de “Especificación de Requerimientos de Software” desde ahora \textbf{ERS}.
-Específicamente, con este plan se busca asegurar la protección de los datos clínicos, el
-correcto control de acceso según rol, el rendimiento del sistema bajo carga y usabilidad
-de la plataforma para múltiples perfiles de usuario, incluyendo adultos mayores. Con ello
-se pretende identificar oportunamente vulnerabilidades, defectos funcionales y
-desviaciones respecto a los criterios de aceptación establecidos, minimizando así los
-riesgos de seguridad y previo al despliegue del sistema.
+El presente informe tiene como propósito establecer los criterios de calidad y seguridad exigibles al sistema Cuidarte+ v2.0, así como definir y ejecutar un plan de pruebas orientado a verificar el cumplimiento de los requerimientos funcionales y no funcionales especificados en la Especificación de Requerimientos de Software (ERS 2.0). Específicamente, se busca asegurar la protección de los datos clínicos, el correcto control de acceso según rol, la validación de integridad en formularios, el rendimiento del sistema bajo carga y la usabilidad de la plataforma para múltiples perfiles de usuario, incluyendo adultos mayores, detectando oportunamente defectos funcionales, vulnerabilidades y regresiones antes del despliegue productivo.
 
 \subsection{Alcance y estructura del informe}
-
-El informe se estructura en seis secciones principales. Principalmente se establecen los
-criterios de calidad exigidos al software: usabilidad, rendimiento, seguridad y normativas.
-Luego se define el plan de pruebas, detallando la estrategia, los tipos de prueba a aplicar,
-los criterios de aceptación y las herramientas a utilizar. Finalmente, se presentan los
-resultados de las pruebas y las conclusiones asociadas a sus ejecuciones.
-
-Además el presente informe explicara los cambios en las pruebas según sean actualizadas para dar a cabo los estandarés de calidad.
+El informe se estructura en siete secciones principales:
+\begin{enumerate}
+    \item \textbf{Introducción:} contexto arquitectónico de Cuidarte+ v2.0, propósito de la evaluación y estructura del documento.
+    \item \textbf{Criterios de calidad:} atributos exigibles bajo normas ISO/IEC 25010, ISO/IEC 27001, ISO 9001, marco legal chileno y actualización de requerimientos de la ERS 2.0.
+    \item \textbf{Plan de pruebas:} estrategia mixta (automatizada y manual), etapas con regresión, matriz de riesgos, técnicas de diseño, criterios de aceptación y entorno de ejecución.
+    \item \textbf{Diseño de casos de prueba:} especificación de los 14 casos funcionales y no funcionales (incluyendo regresión y funcionalidades v2.0) y matriz de trazabilidad.
+    \item \textbf{Ejecución de pruebas automatizadas y resultados v2.0:} resultados del pipeline en GitHub Actions (OWASP ZAP, SonarQube, Selenium WebDriver/JUnit y Apache JMeter), detalle de incidentes y resultados de la regresión sobre la versión 2.0.
+    \item \textbf{Plan de mantenimiento y conclusiones:} esquema de mantenimiento continuo, gestión de incidentes, responsables, normativa asociada y dictamen de paso a producción.
+    \item \textbf{Anexos:} matriz detallada de riesgos con cobertura normativa y diagrama de flujo del pipeline CI/CD.
+\end{enumerate}

@@ -2,15 +2,16 @@
 
 Este plan define cómo se mantendrán la calidad, la seguridad y el cumplimiento
 normativo de Cuidarte+ una vez que el sistema se encuentre en producción. Parte de los
-defectos y hallazgos identificados en las secciones 5 y 6, y se apoya en el pipeline de
-integración continua del proyecto, de modo que las verificaciones del plan de pruebas se
-repitan en cada cambio y no solo antes de la entrega.
+defectos y hallazgos identificados en la sección 5 (incluidos los resultados de regresión
+de la versión 2.0), y se apoya en el pipeline de integración continua del proyecto, de
+modo que las verificaciones del plan de pruebas se repitan en cada cambio y no solo
+antes de la entrega.
 
 \subsection{Objetivo y alcance}
 
 El objetivo es mantener el sistema dentro de los criterios de calidad de la sección 2 y de
-los criterios de salida de la sección 3.1, corregir los incidentes registrados en la sección
-6.4 y reducir el riesgo de que aparezcan nuevas vulnerabilidades.
+los criterios de salida de la sección 3.1, corregir los incidentes registrados en las
+secciones 5.2 y 5.4 y reducir el riesgo de que aparezcan nuevas vulnerabilidades.
 
 El alcance comprende el frontend (React), el backend (Node.js con Express), la base de
 datos PostgreSQL y las imágenes de Docker con que se despliegan, junto con las
@@ -23,129 +24,149 @@ en cuatro tipos. Las frecuencias son propuestas del equipo y se ajustarán a la 
 de mantención del proyecto.
 
 \begin{center}
-\small
-\begin{longtable}{@{}P{0.13\textwidth}P{0.36\textwidth}P{0.24\textwidth}P{0.18\textwidth}@{}}
-\toprule
-\textbf{Tipo} & \textbf{Actividad en Cuidarte+} & \textbf{Herramienta} & \textbf{Frecuencia} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Tipo} & \textbf{Actividad en Cuidarte+} & \textbf{Herramienta} & \textbf{Frecuencia} \\
-\midrule
-\endhead
-\midrule
-\multicolumn{4}{r}{\small Continúa en la siguiente página}\\
-\endfoot
-\bottomrule
-\endlastfoot
-Correctivo &
-Corregir los defectos de la sección 6.4 (INC-DIN-01 a 06) y los hallazgos de SonarQube de la sección 5, empezando por las contraseñas en texto plano y el endpoint público de búsqueda por RUT. &
-Registro incidentes; GitHub Actions &
-Según criticidad (sección 7.4) \\
-Preventivo &
-Detectar problemas antes de producción: análisis estático del código, revisión de dependencias con vulnerabilidades conocidas y revisión de credenciales fuera del código. &
-SonarQube y npm audit &
-En cada cambio; dependencias, mensual \\
-Adaptativo &
-Mantener la compatibilidad con el entorno: actualizar Node.js, Express, React, PostgreSQL e imágenes base de Docker cuando haya versiones de seguridad o termine su soporte. &
-Docker y GitHub Actions &
-Trimestral y ante avisos de seguridad \\
-Perfectivo &
-Mejorar atributos medidos en el informe: cobertura de pruebas (0 \%), duplicación de código (25,8 \% en el backend). &
-Pruebas unitarias; JMeter; SonarQube &
-Por ciclo de desarrollo \\
-\end{longtable}
+      \small
+      \begin{longtable}{@{}P{0.13\textwidth}P{0.36\textwidth}P{0.24\textwidth}P{0.18\textwidth}@{}}
+            \toprule
+            \textbf{Tipo}                                                                                                                                                                                                                                & \textbf{Actividad en Cuidarte+} & \textbf{Herramienta} & \textbf{Frecuencia} \\
+            \midrule
+            \endfirsthead
+            \toprule
+            \textbf{Tipo}                                                                                                                                                                                                                                & \textbf{Actividad en Cuidarte+} & \textbf{Herramienta} & \textbf{Frecuencia} \\
+            \midrule
+            \endhead
+            \midrule
+            \multicolumn{4}{r}{\small Continúa en la siguiente página}                                                                                                                                                                                                                                                                  \\
+            \endfoot
+            \bottomrule
+            \endlastfoot
+            Correctivo                                                                                                                                                                                                                                   &
+            Corregir los defectos activos de las secciones 5.2 y 5.4 (INC-DIN-01 a 04 e INC-DIN-07 a 11) y los hallazgos de SonarQube de la sección 5, empezando por las contraseñas en texto plano y el error en el detalle de exámenes para pacientes. &
+            Registro incidentes; GitHub Actions                                                                                                                                                                                                          &
+            Según criticidad (sección 6.4)                                                                                                                                                                                                                                                                                              \\
+            Preventivo                                                                                                                                                                                                                                   &
+            Detectar problemas antes de producción: análisis estático del código, revisión de dependencias con vulnerabilidades conocidas y revisión de credenciales fuera del código.                                                                   &
+            SonarQube y npm audit                                                                                                                                                                                                                        &
+            En cada cambio; dependencias, mensual                                                                                                                                                                                                                                                                                       \\
+            Adaptativo                                                                                                                                                                                                                                   &
+            Mantener la compatibilidad con el entorno: actualizar Node.js, Express, React, PostgreSQL e imágenes base de Docker cuando haya versiones de seguridad o termine su soporte.                                                                 &
+            Docker y GitHub Actions                                                                                                                                                                                                                      &
+            Trimestral y ante avisos de seguridad                                                                                                                                                                                                                                                                                       \\
+            Perfectivo                                                                                                                                                                                                                                   &
+            Mejorar atributos medidos en el informe: cobertura de pruebas (0 \%), duplicación de código (26,9 \% en el backend) y reducción de complejidad cognitiva reportada por SonarQube.                                                            &
+            Pruebas unitarias; JMeter; SonarQube                                                                                                                                                                                                         &
+            Por ciclo de desarrollo                                                                                                                                                                                                                                                                                                     \\
+      \end{longtable}
 \end{center}
 
 \subsection{Monitoreo de calidad y seguridad}
 
 \begin{itemize}
-    \item \textbf{Análisis estático continuo:} SonarQube se ejecuta sobre el backend y el frontend
-          en el pipeline. Se recomienda tener un servidor dedicado para el mismo y
-          configurarlo para que las pruebas no arrojen resultados como código nuevo en
-          cada iteración.
-    \item \textbf{Regresión funcional:} las pruebas automatizadas con Selenium se incorporarán al
-          pipeline para repetir los flujos de la sección 4.3 (control de acceso por rol, carga
-          de documentos, eliminación de exámenes y aislamiento entre pacientes) antes de
-          aceptar un cambio.
-    \item \textbf{Regresión de rendimiento:} JMeter se ejecuta en el pipeline con perfiles
-          secuenciales de 100, 150, 200 y 300 usuarios sobre contenedores limitados por
-          Docker Compose. Los reportes HTML, Markdown, CSV y JSON permiten comparar los
-          resultados con AUT-PNF-001 y contrastar el NFR-PERF-3. No se ejecuta en AWS.
-    \item \textbf{Seguridad dinámica:} OWASP ZAP se ejecuta de forma periódica sobre el entorno
-          QA para detectar inyecciones, XSS y fallas de control de acceso.
-    \item \textbf{Auditoría:} se revisa periódicamente el registro de auditoría (RF-5.1) para detectar
-          accesos o eliminaciones inusuales.
-    \item \textbf{Gestión de secretos:} las credenciales y llaves (base de datos y JWT) se leen
-          desde variables de entorno y no se guardan en el repositorio.
+      \item \textbf{Análisis estático continuo:} SonarQube se ejecuta sobre el backend y el frontend
+            en el pipeline. Se recomienda tener un servidor dedicado para el mismo y
+            configurarlo para que las pruebas no arrojen resultados como código nuevo en
+            cada iteración.
+      \item \textbf{Regresión funcional:} las pruebas automatizadas con Selenium se incorporarán al
+            pipeline para repetir los flujos de la sección 4.3 (control de acceso por rol, carga
+            de documentos, eliminación de exámenes y aislamiento entre pacientes) antes de
+            aceptar un cambio.
+      \item \textbf{Regresión de rendimiento:} JMeter se ejecuta en el pipeline con perfiles
+            secuenciales de 100, 150, 200 y 300 usuarios sobre contenedores limitados por
+            Docker Compose. Los reportes HTML, Markdown, CSV y JSON permiten comparar los
+            resultados con AUT-PNF-001 y contrastar el NFR-PERF-3. No se ejecuta en AWS.
+      \item \textbf{Seguridad dinámica:} OWASP ZAP se ejecuta de forma periódica sobre el entorno
+            QA para detectar inyecciones, XSS y fallas de control de acceso.
+      \item \textbf{Auditoría:} se revisa periódicamente el registro de auditoría (RF-5.1) para detectar
+            accesos o eliminaciones inusuales.
+      \item \textbf{Gestión de secretos:} las credenciales y llaves (base de datos y JWT) se leen
+            desde variables de entorno y no se guardan en el repositorio.
 \end{itemize}
 
 \subsection{Gestión de incidentes y plazos}
 
 Los incidentes detectados en producción o en el pipeline se clasifican con los mismos
-niveles de la sección 6.4. Los plazos son propuestos y pueden ajustarse según los
+niveles de la sección 5.2. Los plazos son propuestos y pueden ajustarse según los
 recursos disponibles.
 
 \begin{center}
-\small
-\begin{tabularx}{\textwidth}{@{}P{0.12\textwidth}X P{0.19\textwidth}@{}}
-\toprule
-\textbf{Criticidad} & \textbf{Respuesta esperada} & \textbf{Plazo propuesto} \\
-\midrule
-Crítica &
-Mitigar de inmediato (por ejemplo, restringir el endpoint afectado), corregir y desplegar un parche. Evaluar si hubo exposición de datos personales y si corresponde notificarla según la normativa aplicable. &
-24 horas \\
-Alta &
-Corregir en la siguiente versión, con pruebas de regresión completas. &
-5 días hábiles \\
-Media &
-Planificar la corrección en la siguiente iteración. &
-Hasta 15 días \\
-Baja &
-Registrar el incidente y priorizarlo junto con las mejoras. &
-Según planificación \\
-\bottomrule
-\end{tabularx}
+      \small
+      \begin{tabularx}{\textwidth}{@{}P{0.12\textwidth}X P{0.19\textwidth}@{}}
+            \toprule
+            \textbf{Criticidad}                                                                                                                                                                                            & \textbf{Respuesta esperada} & \textbf{Plazo propuesto} \\
+            \midrule
+            Crítica                                                                                                                                                                                                        &
+            Mitigar de inmediato (por ejemplo, restringir el endpoint afectado), corregir y desplegar un parche. Evaluar si hubo exposición de datos personales y si corresponde notificarla según la normativa aplicable. &
+            24 horas                                                                                                                                                                                                                                                                \\
+            Alta                                                                                                                                                                                                           &
+            Corregir en la siguiente versión, con pruebas de regresión completas.                                                                                                                                          &
+            5 días hábiles                                                                                                                                                                                                                                                          \\
+            Media                                                                                                                                                                                                          &
+            Planificar la corrección en la siguiente iteración.                                                                                                                                                            &
+            Hasta 15 días                                                                                                                                                                                                                                                           \\
+            Baja                                                                                                                                                                                                           &
+            Registrar el incidente y priorizarlo junto con las mejoras.                                                                                                                                                    &
+            Según planificación                                                                                                                                                                                                                                                     \\
+            \bottomrule
+      \end{tabularx}
 \end{center}
 
 \subsection{Control de cambios y actualizaciones}
 
 \begin{itemize}
-    \item \textbf{Integración controlada:} todo cambio deberá ingresar mediante pull request a la
-          rama principal y solo se aceptará si el pipeline termina sin errores (análisis estático
-          y pruebas automatizadas).
-    \item \textbf{Pruebas previas:} las actualizaciones de dependencias o versiones se prueban
-          primero en el entorno QA aislado (sección 3.6), con datos sintéticos, antes de
-          llegar a producción.
-    \item \textbf{Reversa:} las imágenes de Docker se versionan, de modo que ante una falla se
-          pueda volver a la versión anterior.
-    \item \textbf{Trazabilidad:} cada cambio queda registrado en el historial del repositorio, lo que
-          permite relacionar cada corrección con su incidente.
+      \item \textbf{Integración controlada:} todo cambio deberá ingresar mediante pull request a la
+            rama principal y solo se aceptará si el pipeline termina sin errores (análisis estático
+            y pruebas automatizadas).
+      \item \textbf{Pruebas previas:} las actualizaciones de dependencias o versiones se prueban
+            primero en el entorno QA aislado (sección 3.6), con datos sintéticos, antes de
+            llegar a producción.
+      \item \textbf{Reversa:} las imágenes de Docker se versionan, de modo que ante una falla se
+            pueda volver a la versión anterior.
+      \item \textbf{Trazabilidad:} cada cambio queda registrado en el historial del repositorio, lo que
+            permite relacionar cada corrección con su incidente.
 \end{itemize}
 
 \subsection{Responsables}
 
 \begin{itemize}
-    \item \textbf{Auditor de seguridad:} revisa los resultados de SonarQube y OWASP ZAP y las
-          dependencias, y evalúa el impacto normativo de los incidentes.
-    \item \textbf{Tester funcional:} mantiene y ejecuta las pruebas automatizadas de regresión y
-          de carga.
-    \item \textbf{Ingeniero DevOps/QA:} mantiene el pipeline, el entorno QA y las imágenes de
-          Docker, y aplica las actualizaciones.
+      \item \textbf{Auditor de seguridad:} revisa los resultados de SonarQube y OWASP ZAP y las
+            dependencias, y evalúa el impacto normativo de los incidentes.
+      \item \textbf{Tester funcional:} mantiene y ejecuta las pruebas automatizadas de regresión y
+            de carga.
+      \item \textbf{Ingeniero DevOps/QA:} mantiene el pipeline, el entorno QA y las imágenes de
+            Docker, y aplica las actualizaciones.
 \end{itemize}
 
 \subsection{Normas y criterios asociados}
 
 \begin{itemize}
-    \item \textbf{ISO/IEC 25010:} mantenibilidad (modificabilidad y capacidad de ser probado) y
-          fiabilidad del sistema.
-    \item \textbf{ISO/IEC 27001:} gestión de vulnerabilidades técnicas, control de cambios y gestión
-          de incidentes de seguridad.
-    \item \textbf{ISO/IEC/IEEE 14764:} clasificación del mantenimiento en correctivo, adaptativo,
-          perfectivo y preventivo.
-    \item \textbf{OWASP Top 10:} los componentes vulnerables y desactualizados se vigilan en
-          cada revisión de dependencias.
-    \item \textbf{Leyes N.º 19.628, N.º 21.719 y N.º 20.584:} la confidencialidad e integridad de los
-          datos clínicos debe conservarse en cada cambio, considerando su vigencia y
-          aplicabilidad (sección 2.6).
+      \item \textbf{ISO/IEC 25010:} mantenibilidad (modificabilidad y capacidad de ser probado) y
+            fiabilidad del sistema.
+      \item \textbf{ISO/IEC 27001:} gestión de vulnerabilidades técnicas, control de cambios y gestión
+            de incidentes de seguridad.
+      \item \textbf{ISO/IEC/IEEE 14764:} clasificación del mantenimiento en correctivo, adaptativo,
+            perfectivo y preventivo.
+      \item \textbf{OWASP Top 10:} los componentes vulnerables y desactualizados se vigilan en
+            cada revisión de dependencias.
+      \item \textbf{Leyes N.\textsuperscript{o} 19.628, N.\textsuperscript{o} 21.719 y N.\textsuperscript{o} 20.584:} la confidencialidad e integridad de los
+            datos clínicos debe conservarse en cada cambio, considerando su vigencia y
+            aplicabilidad (sección 2.6).
 \end{itemize}
+
+\subsection{Conclusiones y dictamen de paso a producción}
+
+La regresión ejecutada sobre Cuidarte+ v2.0 evidencia mejoras concretas respecto a la
+versión 1.1: se corrigió la exposición pública de la búsqueda por RUT (\texttt{INC-DIN-06}),
+se eliminó el retardo artificial de 5 segundos en el backend (\texttt{INC-DIN-05}) y se
+incorporaron correctamente las vistas de rol, conteo de documentos y carga múltiple de
+PDFs, alcanzando un \textbf{71\,\% de aprobación} en las pruebas automatizadas ejecutadas
+(22 de 31).
+
+No obstante, persisten defectos críticos y altos heredados —contraseñas en texto plano
+(\texttt{INC-DIN-01}) y eliminación física en cascada de exámenes (\texttt{INC-DIN-03})—,
+junto con nuevos defectos detectados en la versión 2.0, entre ellos el error HTTP 500 que
+impide al paciente abrir el detalle de sus propios exámenes (\texttt{INC-DIN-07}), la falta
+de validación obligatoria de RUT y dígito verificador en el registro (\texttt{INC-DIN-08} e
+\texttt{INC-DIN-09}) y el manejo deficiente de adjuntos fuera de límite (\texttt{INC-DIN-02},
+\texttt{INC-DIN-10} e \texttt{INC-DIN-11}). Dado que no se alcanza el 95\,\% de aprobación ni
+la ausencia de incidentes críticos o altos exigidos en los criterios de salida, \textbf{se
+      dictamina que Cuidarte+ v2.0 NO se encuentra apto para su despliegue en producción}
+hasta ejecutar las remediaciones priorizadas.
