@@ -1,118 +1,185 @@
 # Pruebas de Rendimiento Automatizadas — Cuidarte+ (Apache JMeter)
 
-Este directorio contiene la suite modular de pruebas de rendimiento automatizadas para la API REST de **Cuidarte+**. Su objetivo es validar tiempos de respuesta, estabilidad HTTP y ausencia de regresiones de latencia en cada *Pull Request* hacia `main`, ejecutando **Apache JMeter 5.6.3** dentro de Docker sin necesidad de instalar JMeter localmente ni mantener archivos `.jmx` estáticos en el repositorio.
+Este directorio contiene la suite modular de pruebas de rendimiento de la API REST de
+**Cuidarte+**. La ejecución oficial es una **prueba de carga creciente con contenedores
+limitados por Docker Compose**, integrada automáticamente en el pipeline de GitHub
+Actions. Corre en un runner estándar de GitHub Actions (`ubuntu-latest`); no se usa AWS.
+
+Los perfiles son `100`, `150`, `200` y `300` usuarios. Se ejecutan en dos grupos
+secuenciales:
+
+- `jmeter-scale-100-150`: 100 y 150 usuarios.
+- `jmeter-scale-200-300`: 200 y 300 usuarios.
+
+Los dos grupos corren automáticamente en cada *pull request* que modifica el backend,
+las pruebas JMeter, el archivo Compose o el pipeline, después de SonarQube y Selenium.
+No se usan botones manuales ni GitHub CLI.
 
 ---
 
 ## 1. Arquitectura y Estructura de Archivos
 
-La suite está desarrollada en **Python 3.12** utilizando exclusivamente su librería estándar (`xml.etree.ElementTree`, `urllib.request`, `csv`, `json`, `math`) y se divide en módulos desacoplados:
+La suite usa **Python 3.12** y la librería estándar (`xml.etree.ElementTree`,
+`urllib.request`, `csv`, `json`, `math`). Los módulos principales son:
 
 ```text
 pruebas-jmeter/
-├── __init__.py              # Inicialización del paquete
-├── openapi_discovery.py     # Resolución dinámica de prefijos de rutas desde /openapi.json
-├── rut_generator.py         # Generador de RUTs chilenos válidos (algoritmo Módulo 11)
-├── jmx_builder.py           # Constructor XML fluido para planes de prueba JMeter 5.6.3
-├── scenarios.py             # Definición del escenario de carga ligera para Pull Requests
-├── result_validator.py      # Analizador estadístico de resultados .jtl y verificación de SLAs
-├── generate_plan.py         # Script CLI para generar el archivo .jmx antes de la ejecución
-├── validate_report.py       # Script CLI para auditar métricas y bloquear el CI si falla un umbral
-└── output/                  # Carpeta temporal de artefactos (ignorada en Git)
+├── __init__.py
+├── openapi_discovery.py          # Resuelve prefijos desde /openapi.json
+├── rut_generator.py              # RUT chileno válido para datos sintéticos
+├── jmx_builder.py                # Construye el plan JMeter 5.6.3
+├── scenarios.py                  # Escenario de carga concurrente
+├── result_validator.py           # Valida JTL, errores y percentiles
+├── generate_plan.py              # CLI que genera el .jmx
+├── validate_report.py            # CLI de validación
+├── scaling_report.py             # Reporte consolidado MD/CSV/JSON
+├── capacity_profile.py           # Registra límites y capacidad de referencia
+├── host_capacity.py              # Detecta CPU/RAM del runner
+├── docker_stats_collector.py     # Muestrea CPU/RAM/PIDs de los contenedores
+├── profile_status.py             # Escribe run-status.json por perfil
+├── docker-compose.scale.yml      # Límites de CPU, RAM, swap y PIDs
+└── output/                       # Artefactos temporales (ignorado por Git)
 ```
 
 ---
 
-## 2. Flujo del Plan de Pruebas (`LightPrScenario`)
+## 2. Flujo del Plan de Pruebas (`ConcurrentUsersScenario`)
 
-El plan generado (`cuidarteplus-pr.jmx`) configura `TestPlan.serialize_threadgroups = true` para garantizar que la preparación de datos, la medición de carga y la limpieza se ejecuten de forma estrictamente secuencial:
+El plan generado configura `TestPlan.serialize_threadgroups = true` para que la
+preparación, la carga y la limpieza sean estrictamente secuenciales.
 
 ### Fase 0: `00_Setup_Auth_And_Isolated_Data` (`SetupThreadGroup`)
-1. **Autenticación (`POST /autenticacion/login`):** Inicia sesión con los usuarios del entorno de pruebas (`admin` y `medico`), extrae los tokens JWT (`$.token`) y los almacena como propiedades globales de JMeter (`jwt_admin` y `jwt_medico`).
-2. **Creación de paciente aislado (`POST /pacientes/`):** Genera un RUT válido aleatorio y registra un paciente temporal de prueba, guardando su `id` (`paciente_test_id`) para evitar dependencias con datos preexistentes.
 
-### Fase 1: `01_Load_Light_20_Consecutive_GET` (`ThreadGroup`)
-* **Configuración:** `1` hilo virtual, `10` iteraciones consecutivas sobre dos operaciones de lectura (`20` solicitudes HTTP `GET` en total) con `KeepAlive` habilitado y sin reintentos ocultos (`httpclient4.retrycount=0`).
-* **Endpoints evaluados:**
-  * `GET /tipo-examen/` (`PERF_GET_TipoExamen_List`)
-  * `GET /pacientes/${__P(paciente_test_id)}` (`PERF_GET_Paciente_ById`)
-* *Nota técnica:* Se seleccionan endpoints de lectura directa que no poseen retardos artificiales de demostración (`delayMiddleware`), permitiendo medir con precisión el rendimiento real de Express y PostgreSQL.
+1. **Autenticación (`POST /autenticacion/login`):** inicia sesión con `admin` y
+   `medico`, extrae los JWT (`$.token`) y los guarda como propiedades globales
+   (`jwt_admin`, `jwt_medico`).
+2. **Creación de paciente aislado (`POST /pacientes/`):** genera un RUT válido
+   aleatorio y guarda su `id` en `paciente_test_id`.
+
+### Fase 1: `01_Load_Concurrent_Users` (`ThreadGroup`)
+
+- **Configuración:** `users=N`, `loops=L`, `ramp_time=R`. Cada iteración ejecuta dos
+  `GET`, por lo que el total de muestras `PERF_*` es:
+
+  ```text
+  expected_requests = N × L × 2
+  ```
+
+- **Endpoints evaluados:**
+  - `GET /tipo-examen/` (`PERF_GET_TipoExamen_List`).
+  - `GET /pacientes/${__P(paciente_test_id)}` (`PERF_GET_Paciente_ById`).
+- **Concurrencia:** todos los hilos comparten el mismo paciente; la prueba mide
+  concurrencia sobre la misma lectura, no N pacientes independientes.
+- **Transporte:** `KeepAlive` habilitado y `httpclient4.retrycount=0` para no ocultar
+  reintentos.
 
 ### Fase 2: `99_TearDown_Cleanup_Isolated_Data` (`PostThreadGroup`)
-* **Limpieza (`DELETE /pacientes/${__P(paciente_test_id)}`):** Elimina el registro de prueba creado en la Fase 0 utilizando el token de `admin`, dejando la base de datos limpia al finalizar.
+
+- **Limpieza (`DELETE /pacientes/${__P(paciente_test_id)}`):** elimina el paciente
+  temporal con el token de `admin`.
 
 ---
 
-## 3. Criterios de Aceptación y Umbrales (SLA)
+## 3. Perfiles, Límites y Criterios
 
-El validador (`result_validator.py`) filtra exclusivamente las muestras etiquetadas con el prefijo `PERF_*` (excluyendo `Setup_*` y `TearDown_*` para no distorsionar los percentiles) y exige el cumplimiento simultáneo de los siguientes criterios:
+Los perfiles usan `loops=10`, `ramp_up_seconds=60`, p95 de referencia `300 ms` y
+ejecución diagnóstica (`enforce_sla=false`). Los límites por contenedor son:
 
-| Métrica | Criterio Exigido | Descripción |
+| Contenedor | CPUs | RAM | Uso |
+| :--- | ---: | ---: | :--- |
+| JMeter | 2 | 1 GB | Genera los usuarios virtuales. |
+| Backend | 2 | 1 GB | Atiende las peticiones de la API. |
+| PostgreSQL | 1 | 1 GB | Guarda y entrega los datos. |
+
+La suma es de aproximadamente 3 GB y debe caber en la memoria del runner. Los resultados
+dependen de estos límites, no de una instancia AWS. La prueba corre en `ubuntu-latest`.
+
+El validador filtra las muestras `PERF_*`, excluye `Setup_*` y `TearDown_*`, y revisa:
+
+| Métrica | Criterio |
+| :--- | :--- |
+| Total de solicitudes | `users × loops × 2` |
+| p95 | `< 300 ms` (referencia) |
+| HTTP 5xx | `0` |
+| Solicitudes fallidas | `0` |
+| Errores de conexión | `0` |
+| Setup/teardown | Sin fallos |
+
+---
+
+## 4. Integración Automática en el Pipeline
+
+El workflow `.github/workflows/ci-pipeline.yml` invoca el workflow reutilizable
+`.github/workflows/jmeter-scale-runner.yml` dos veces:
+
+| Job del pipeline | Perfiles | Reporte |
 | :--- | :--- | :--- |
-| **Total de solicitudes** | `== 20` | Ejecución completa de las 20 peticiones `GET` consecutivas. |
-| **Latencia Percentil 95 (`p95`)** | `< 300 ms` | El 95% de las respuestas debe completarse por debajo de 300 milisegundos. |
-| **Errores HTTP `5xx`** | `== 0` | Cero fallos internos del servidor o errores de conexión a base de datos. |
-| **Solicitudes fallidas** | `== 0` | Todas las aserciones de código HTTP (`200 OK`) deben resultar exitosas. |
+| `jmeter-scale-100-150` | 100 y 150 | `reporte-jmeter-100-150` |
+| `jmeter-scale-200-300` | 200 y 300 | `reporte-jmeter-200-300` |
 
----
-
-## 4. Integración en CI/CD (GitHub Actions)
-
-* **Orquestación:** El workflow principal (`.github/workflows/ci-pipeline.yml`) invoca al workflow reutilizable `.github/workflows/jmeter-pr.yml` (`workflow_call`) en cada *Pull Request* hacia `main` cuando se modifican archivos en `BACKEND/**`, `pruebas-jmeter/**`, `docker-compose.yml` o los propios workflows, siempre que `sonar-backend` y `selenium` hayan finalizado correctamente (o hayan sido omitidos).
-* **Ejecución en red interna Docker:** JMeter corre mediante la imagen oficial `alpine/jmeter:5.6.3` conectada directamente a la red `cuidarteplus-network`, apuntando al contenedor `http://cuidarteplus-backend-ev:4000`.
-* **Seguridad de credenciales y logs:** Se desactiva el guardado de cabeceras en el archivo `.jtl` (`jmeter.save.saveservice.requestHeaders=false` y `responseHeaders=false`) para impedir que los encabezados `Authorization: Bearer <JWT>` queden expuestos en los *artifacts* descargables.
-* **Artifacts publicados:**
-  * `results.jtl`: Registro tabular bruto de cada muestra ejecutada.
-  * `html-report/`: Dashboard gráfico interactivo generado por Apache JMeter.
-  * `performance-summary.json`: Resumen estructurado con promedio, mediana (`p50`), `p95` y estado de aprobación.
+- **Secuencia:** el segundo job espera al primero mediante `needs`; además se usa el
+  grupo `jmeter-scale-fixed-capacity` para no solapar ejecuciones.
+- **Red interna:** JMeter usa `alpine/jmeter:5.6.3` en `cuidarteplus-network` y apunta
+  a `http://cuidarteplus-backend-ev:4000`.
+- **Credenciales:** se desactiva el guardado de cabeceras en el `.jtl`
+  (`jmeter.save.saveservice.requestHeaders=false` y `responseHeaders=false`) para no
+  exponer los JWT.
+- **Reportes:** cada job publica los artifacts `reporte-jmeter-100-150-<commit>` y
+  `reporte-jmeter-200-300-<commit>` con:
+  - `html-report/` (dashboard de JMeter).
+  - `scaling-summary.md` (reporte legible).
+  - `scaling-summary.csv` y `scaling-summary.json` (datos del reporte).
+  - `performance-summary.json` (resumen por perfil).
+  - `.jtl`, logs, `run-status.json`, `resources.jsonl`, `.jmx` y capacidad como
+    respaldo técnico.
+- **Resumen del PR:** el job `Resumen Consolidado` descarga los reportes y muestra una
+  tabla con usuarios, solicitudes, fallidas, 4xx/5xx, p50/p95/p99, throughput, CPU/RAM
+  y estado. No se inventan resultados: si los perfiles no se ejecutaron, se muestran
+  como pendientes o sin reporte.
 
 ---
 
 ## 5. Ejecución Local (Opcional)
 
-Si deseas ejecutar la suite en tu máquina local teniendo Docker instalado:
+Para reproducir sin AWS y con los mismos límites de Compose:
 
-1. **Levantar el backend y la base de datos:**
-   ```bash
-   PORT_BACKEND=4445 PORT_POSTGRES=15443 docker compose up -d --build cuidarteplus-backend-ev
-   ```
+```bash
+export COMPOSE_PROJECT_NAME=cuidarteplus-jmeter-scale
+export POSTGRES_USER=postgres
+export POSTGRES_PASSWORD=postgres
+export POSTGRES_DB=cuidarteplus_scale
+export PORT_POSTGRES=15443
+export PORT_BACKEND=4445
+export PORT_FRONTEND=3334
+export JWT_SECRET=local-jmeter-secret
+export HOST_OPENAPI_URL=http://localhost:4445/openapi.json
 
-2. **Generar el plan dinámico `.jmx`:**
-   ```bash
-   mkdir -p pruebas-jmeter/output
-   python3 pruebas-jmeter/generate_plan.py \
-     --openapi-url http://localhost:4445/openapi.json \
-     --output pruebas-jmeter/output/cuidarteplus-pr.jmx
-   ```
+docker compose \
+  -f docker-compose.yml \
+  -f pruebas-jmeter/docker-compose.scale.yml \
+  up -d --build cuidarteplus-backend-ev
 
-3. **Ejecutar JMeter mediante Docker:**
-   ```bash
-   docker run --rm \
-     --network cuidarteplus-network \
-     -v "$(pwd)/pruebas-jmeter/output:/results" \
-     --entrypoint jmeter \
-     alpine/jmeter:5.6.3 \
-     -n \
-     -t /results/cuidarteplus-pr.jmx \
-     -l /results/results.jtl \
-     -e -o /results/html-report \
-     -Japi_protocol=http \
-     -Japi_host=cuidarteplus-backend-ev \
-     -Japi_port=4000 \
-     -Jadmin_user=admin \
-     -Jadmin_pass=admin \
-     -Jmedico_user=medico \
-     -Jmedico_pass=medico \
-     -Jhttpclient4.retrycount=0 \
-     -Jjmeter.save.saveservice.requestHeaders=false \
-     -Jjmeter.save.saveservice.responseHeaders=false
-   ```
+mkdir -p pruebas-jmeter/output/scaling/profiles/profile-100
+python3 pruebas-jmeter/generate_plan.py \
+  --openapi-url "$HOST_OPENAPI_URL" \
+  --output pruebas-jmeter/output/scaling/profiles/profile-100/cuidarteplus-scale-100.jmx \
+  --users 100 --loops 10 --ramp-up-seconds 60
 
-4. **Validar resultados y limpiar entorno:**
-   ```bash
-   python3 pruebas-jmeter/validate_report.py \
-     --jtl pruebas-jmeter/output/results.jtl \
-     --summary pruebas-jmeter/output/performance-summary.json
+docker run --rm \
+  --name jmeter-scale-100 \
+  --network cuidarteplus-network \
+  --cpus=2 --memory=1g --memory-swap=1g --pids-limit=512 \
+  --env JVM_ARGS="-Xms256m -Xmx512m" \
+  -v "$(pwd)/pruebas-jmeter/output/scaling/profiles/profile-100:/results" \
+  --entrypoint jmeter \
+  alpine/jmeter:5.6.3 \
+  -n -t /results/cuidarteplus-scale-100.jmx \
+  -l /results/results.jtl -e -o /results/html-report \
+  -Japi_protocol=http -Japi_host=cuidarteplus-backend-ev -Japi_port=4000 \
+  -Jadmin_user=admin -Jadmin_pass=admin \
+  -Jmedico_user=medico -Jmedico_pass=medico \
+  -Jhttpclient4.retrycount=0
+```
 
-   docker compose down -v
-   ```
+Después se puede generar el reporte con `scaling_report.py` y limpiar con
+`docker compose down -v`. La ejecución oficial es la del pipeline, no la manual.

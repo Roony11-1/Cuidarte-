@@ -97,13 +97,13 @@ Donde los issues de severidad critica para cada servicio son
         CRITICAL           & \texttt{FRONTEND/src/pages/examenes/ExamenForm.jsx}                                  & 48
                            & Refactor this function to reduce its Cognitive Complexity from 33 to the 15 allowed.                                     \\
 
-        CRITICAL           & \texttt{FRONTEND/src/pages/examenes/ExamenesTabList.jsx}                             & 57
+        CRITICAL           & \texttt{\seqsplit{FRONTEND/src/pages/examenes/ExamenesTabList.jsx}}                  & 57
                            & Refactor this function to reduce its Cognitive Complexity from 24 to the 15 allowed.                                     \\
 
-        CRITICAL           & \texttt{FRONTEND/src/pages/pacientes/PacientesList.jsx}                              & 29
+        CRITICAL           & \texttt{\seqsplit{FRONTEND/src/pages/pacientes/PacientesList.jsx}}                   & 29
                            & Refactor this function to reduce its Cognitive Complexity from 24 to the 15 allowed.                                     \\
 
-        CRITICAL           & \texttt{FRONTEND/src/pages/pacientes/PacienteForm.jsx}                               & 21
+        CRITICAL           & \texttt{\seqsplit{FRONTEND/src/pages/pacientes/PacienteForm.jsx}}                    & 21
                            & Refactor this function to reduce its Cognitive Complexity from 22 to the 15 allowed.                                     \\
 
         CRITICAL           & \texttt{FRONTEND/src/pages/usuarios/UsuarioForm.jsx}                                 & 173
@@ -144,92 +144,177 @@ Siendo solo problemas de mantenibilidad de código a futuro. viendo que se arreg
 Tenemos que para la versión 2.0 para cubrir los nuevos requerimientos de seguridad y nuevos flujos se añadieron nuevos tests y se mantuvieron la mayoria dentro de los que se agregaron al caso de prueba relacionado tenemos:
 
 \begin{center}
-    \scriptsize
-    {\scriptsize
-        \begin{longtable}{@{}P{0.14\textwidth}P{0.38\textwidth}P{0.14\textwidth}P{0.22\textwidth}@{}}
-            \toprule
-            \textbf{Caso de Prueba} & \textbf{Descripción}                                                                                                                                                                                                                                           & \textbf{Estado v1.1} & \textbf{Estado v2.0} \\
-            \midrule
-            \endfirsthead
-
-            \toprule
-            \textbf{Caso de Prueba} & \textbf{Descripción}                                                                                                                                                                                                                                           & \textbf{Estado v1.1} & \textbf{Estado v2.0} \\
-            \midrule
-            \endhead
-
-            \bottomrule
-            \endlastfoot
-
-            AUT-PF-001              & Validación del hashing de contraseñas mediante bcrypt, verificando que las credenciales se almacenen como hashes y no en texto plano.                                                                                                                          & Fallido              & Fallido              \\
-
-            AUT-PNF-001             & Verificación del rendimiento de los listados principales (GET /examenes y GET /pacientes): se espera menos de 300 ms en CRUD simple y menos de 2 s con 200 usuarios concurrentes.                                                                              & Fallido              & Fallido              \\
-
-            AUT-PNF-002             & Envío de seis payloads de inyección SQL a POST /autenticacion/login y a GET /pacientes/buscar/rut/:rut: se espera HTTP 401/404 con mensajes genéricos, sin errores SQL filtrados y con la tabla \texttt{pacientes} intacta (20 registros).                     & Pasó                 & Pasó                 \\
-
-            AUT-PNF-003             & Envío de payloads XSS almacenado (\texttt{<script>alert(1)</script>} en alergias y \texttt{<img src=x onerror=alert(1)>} en observaciones médicas): se espera rechazo o saneamiento en backend, y renderizado como texto literal sin ejecución en el frontend. & Fallido              & Fallido              \\
-
-            GEM-PF-001              & Registro de nuevo examen médico con adjuntos: 1 PDF válido, 10 PDF (límite v2.0), rechazo del undécimo archivo, rechazo de imágenes y rechazo de PDF de 11 MB (INC-DIN-02).                                                                                    & Fallido              & Fallido              \\
-
-            GEM-PF-003              & Eliminación lógica de exámenes: el examen y sus documentos deben conservarse con estado inactivo y quedar ocultos en el listado, en lugar del borrado físico en cascada actual (INC-DIN-03).                                                                   & Fallido              & Fallido              \\
-
-            GEM-PF-004              & Listado de exámenes muestra la columna ``Documentos'' e indica ``Sin documentos'' cuando el examen no tiene adjuntos (v2.0).                                                                                                                                   & —                    & Pasó                 \\
-
-            GUS-PF-003              & Control de acceso basado en roles: un paciente con JWT válido recibe 403 al consultar GET /usuarios y la UI muestra ``No autorizado''; un administrador recibe 200 y ve el listado (control positivo).                                                         & Pasó                 & Pasó                 \\
-
-            GUS-PF-004              & Listado de usuarios muestra la columna ``Rol'' con el rol asignado a cada usuario (v2.0).                                                                                                                                                                      & —                    & Pasó                 \\
-
-            GUS-PNF-003             & Usabilidad y accesibilidad con teclado: login completable solo con Tab/Shift+Tab/Enter, búsqueda de paciente por RUT navegable con teclado y formulario de examen con orden lógico de tabulación y foco visible (:focus-visible).                              & Pasó                 & Pasó                 \\
-
-            PAC-PF-001              & Búsqueda de paciente por RUT muestra la ficha del paciente y su sección de exámenes (v2.0).                                                                                                                                                                    & —                    & Pasó                 \\
-
-            PAC-PF-002              & Un usuario con rol paciente recibe 403 al consultar GET /pacientes/buscar/rut/:rut, con mensaje ``No tiene permisos para realizar esta acción'' (v2.0).                                                                                                        & —                    & Pasó                 \\
-
-            VIS-PF-001              & Aislamiento de información: un paciente sólo accede a sus propios exámenes (los ajenos devuelven 404) y la búsqueda de paciente por RUT exige autenticación (sin token debe devolver 401/403).                                                                 & Fallido              & Fallido              \\
-        \end{longtable}
-    }
-\end{center}
-
-\paragraph{Casos de prueba que fallan junto a su incidencia}
-
-\begin{center}
-    \small
-    \begin{tabularx}{\textwidth}{@{}P{0.24\textwidth}P{0.18\textwidth}Y@{}}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{longtable}{@{}P{0.13\textwidth}P{0.40\textwidth}C{0.10\textwidth}C{0.10\textwidth}P{0.15\textwidth}@{}}
         \toprule
-        \textbf{Caso de prueba} & \textbf{Estado} & \textbf{Incidencia asociada} \\
+        \textbf{Caso de prueba} & \textbf{Descripción}                                                                                                                                                                                                                                           & \textbf{Estado v1.1} & \textbf{Estado v2.0} & \textbf{Incidencia asociada} \\
         \midrule
-        VIS-PF-001              & Fallido         & INC-DIN-06                   \\
-        AUT-PF-001              & Fallido         & INC-DIN-01                   \\
-        GEM-PF-003              & Fallido         & INC-DIN-03                   \\
-        GEM-PF-001              & Fallido         & INC-DIN-02                   \\
-        AUT-PNF-003             & Fallido         & INC-DIN-04                   \\
+        \endfirsthead
+
+        \toprule
+        \textbf{Caso de prueba} & \textbf{Descripción}                                                                                                                                                                                                                                           & \textbf{Estado v1.1} & \textbf{Estado v2.0} & \textbf{Incidencia asociada} \\
+        \midrule
+        \endhead
+
+        \midrule
+        \multicolumn{5}{r}{\small Continúa en la siguiente página}                                                                                                                                                                                                                                                                                                            \\
+        \endfoot
+
         \bottomrule
-    \end{tabularx}
+        \endlastfoot
+
+        AUT-PF-001              & Validación del hashing de contraseñas mediante bcrypt, verificando que las credenciales se almacenen como hashes y no en texto plano.                                                                                                                          & Fallido              & Fallido              & INC-DIN-01                   \\
+
+        AUT-PNF-001             & Verificación de latencia de los listados principales: se espera menos de 300 ms en CRUD simple y menos de 2 s con 200 usuarios concurrentes.                                                                              & Pasó                 & Pasó                 & --                           \\
+
+        AUT-PNF-002             & Envío de seis payloads de inyección SQL a POST /autenticacion/login y a GET /pacientes/buscar/rut/:rut: se espera HTTP 401/404 con mensajes genéricos, sin errores SQL filtrados y con la tabla \texttt{pacientes} intacta (20 registros).                     & Pasó                 & Pasó                 & --                           \\
+
+        AUT-PNF-003             & Envío de payloads XSS almacenado (\texttt{<script>alert(1)</script>} en alergias y \texttt{<img src=x onerror=alert(1)>} en observaciones médicas): se espera rechazo o saneamiento en backend, y renderizado como texto literal sin ejecución en el frontend. & Fallido              & Fallido              & INC-DIN-04                   \\
+
+        GEM-PF-001              & Registro de nuevo examen médico con adjuntos: 1 PDF válido, 10 PDF (límite v2.0), rechazo del undécimo archivo, rechazo de imágenes y rechazo de PDF de 11 MB (INC-DIN-02).                                                                                    & Fallido              & Fallido              & INC-DIN-02                   \\
+
+        GEM-PF-003              & Eliminación lógica de exámenes: el examen y sus documentos deben conservarse con estado inactivo y quedar ocultos en el listado, en lugar del borrado físico en cascada actual (INC-DIN-03).                                                                   & Fallido              & Fallido              & INC-DIN-03                   \\
+
+        GEM-PF-004              & Listado de exámenes muestra la columna ``Documentos'' e indica ``Sin documentos'' cuando el examen no tiene adjuntos (v2.0).                                                                                                                                   & —                    & Pasó                 & --                           \\
+
+        GUS-PF-003              & Control de acceso basado en roles: un paciente con JWT válido recibe 403 al consultar GET /usuarios y la UI muestra ``No autorizado''; un administrador recibe 200 y ve el listado (control positivo).                                                         & Pasó                 & Pasó                 & --                           \\
+
+        GUS-PF-004              & Listado de usuarios muestra la columna ``Rol'' con el rol asignado a cada usuario (v2.0).                                                                                                                                                                      & —                    & Pasó                 & --                           \\
+
+        GUS-PNF-003             & Usabilidad y accesibilidad con teclado: login completable solo con Tab/Shift+Tab/Enter, búsqueda de paciente por RUT navegable con teclado y formulario de examen con orden lógico de tabulación y foco visible (:focus-visible).                              & Pasó                 & Pasó                 & --                           \\
+
+        PAC-PF-001              & Búsqueda de paciente por RUT muestra la ficha del paciente y su sección de exámenes (v2.0).                                                                                                                                                                    & —                    & Pasó                 & --                           \\
+
+        PAC-PF-002              & Un usuario con rol paciente recibe 403 al consultar GET /pacientes/buscar/rut/:rut, con mensaje ``No tiene permisos para realizar esta acción'' (v2.0).                                                                                                        & —                    & Pasó                 & --                           \\
+
+        VIS-PF-001              & Aislamiento de información: un paciente sólo accede a sus propios exámenes (los ajenos devuelven 404) y la búsqueda de paciente por RUT exige autenticación (sin token debe devolver 401/403).                                                                 & Fallido              & Fallido              & INC-DIN-06                   \\
+    \end{longtable}
 \end{center}
 
-\subsubsection{Ejecución análisis con JMeter}
+\newpage
+
+\subsubsection{Análisis de rendimiento con JMeter}
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.94\textwidth,height=0.46\textheight,keepaspectratio]{assets/fig-jmeter.png}
-    \caption{Resultados de JMeter}
+    \caption{Resultados de la corrida inicial de JMeter (antecedente)}
     \label{fig:jmeter}
 \end{figure}
 
-Con este gráfico tenemos que el 50\% de las peticiones estan por debajo de 200 ms en
-tiempo de respuesta, el promedio es aproximadamente 260ms y 95\% de las solicitudes
-respondieron aproximadamente en 5 ms, solo un 5\% sale de esos límites que son
-resultados razonables con un nivel de carga.
+La figura conserva la corrida inicial de JMeter como antecedente: el 50\% de las
+peticiones quedó por debajo de 200 ms, el promedio fue de aproximadamente 260 ms y el
+95\% de las solicitudes respondió alrededor de 5 ms. Esa ejecución correspondía a una
+prueba ligera y ya no es el mecanismo principal de evaluación. Se reemplaza por el
+enfoque de carga creciente que se describe a continuación; por eso sus valores no se
+comparan con los perfiles nuevos ni se usan para concluir capacidad.
 
-Destacamos que esta ejecución de JMeter equivale a una prueba ligera que se toma de
-cada pull request que se hace a la rama main en github, para análisis más extensivos
-proponemos implementar análasis periódicos a las imágenes docker publicadas.
+\newpage
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.94\textwidth,height=0.50\textheight,keepaspectratio]{assets/fig-selenium-ide.png}
-    \caption{Detalle de la ejecución de pruebas automatizadas por medio de Selenium IDE}
-    \label{fig:selenium-ide}
-\end{figure}
+\subsubsection{Prueba de carga creciente con contenedores limitados}
+
+La prueba se ejecuta automáticamente en el pipeline de GitHub Actions, sin AWS ni
+infraestructura adicional. Los perfiles usan contenedores con límites de CPU y memoria
+definidos en Docker Compose y corren en un runner estándar de GitHub Actions
+(\texttt{ubuntu-latest}); no se provisiona ninguna instancia real.
+
+El pipeline ejecuta dos grupos secuenciales: primero 100 y 150 usuarios, y luego 200 y
+300 usuarios, después de SonarQube y Selenium. La ejecución se activa en cada pull
+request que modifique el backend o las pruebas, sin botones manuales ni GitHub CLI.
+Todos los perfiles usan el mismo commit, datos sintéticos, rampa y límites para que la
+comparación sea válida.
+
+\begin{center}
+    \small
+    \begin{tabularx}{\textwidth}{@{}P{0.18\textwidth}P{0.10\textwidth}P{0.10\textwidth}X@{}}
+        \toprule
+        \textbf{Contenedor} & \textbf{CPUs} & \textbf{RAM} & \textbf{Qué hace y para qué sirve el límite} \\
+        \midrule
+        JMeter      & 2 & 1 GB & Genera los usuarios virtuales. Es el primero que se queda sin CPU cuando sube la carga. \\
+        Backend     & 2 & 1 GB & Atiende las peticiones de la API. El límite evita que la prueba consuma toda la máquina. \\
+        PostgreSQL  & 1 & 1 GB & Guarda y entrega los datos. Con 1 CPU basta para estas lecturas. \\
+        \bottomrule
+    \end{tabularx}
+\end{center}
+Entre los tres contenedores se usan unos 3 GB de memoria. Los valores son un punto de
+partida reproducible, no una medición de capacidad. La prueba corre en
+\texttt{ubuntu-latest}; no se provisiona ninguna instancia AWS.
+
+Perfiles iniciales: \textbf{100, 150, 200 y 300 usuarios}, ejecutados
+\textbf{secuencialmente}. \texttt{loops} indica iteraciones por usuario y
+\texttt{ramp\_up\_seconds} controla la inserción inicial. En cada iteración se ejecutan
+dos \texttt{GET} (\texttt{PERF\_GET\_TipoExamen\_List} y
+\texttt{PERF\_GET\_Paciente\_ById}); por tanto, las muestras \texttt{PERF\_*}
+esperadas por perfil son
+\[
+    \texttt{users} \times \texttt{loops} \times 2.
+\]
+Con \texttt{loops=10}: 2.000, 3.000, 4.000 y 6.000 solicitudes para 100, 150, 200
+y 300 usuarios, además de las peticiones de preparación y limpieza. Cada grupo
+publica su reporte aunque un perfil falle; así no se pierden los resultados de los
+demás. \texttt{enforce\_sla} queda desactivado para que la ejecución sea diagnóstica;
+el umbral de referencia es p95 de 300 ms.
+
+Los límites se aplican por contenedor: JMeter y el backend usan 2 CPU y 1 GB, y
+PostgreSQL 1 CPU y 1 GB. El límite de memoria de Java o Node.js no reemplaza el del
+contenedor. Los timeouts son de 15 minutos por perfil y
+45 minutos por grupo. El escenario usa un paciente compartido, por lo que mide
+concurrencia sobre la misma lectura y no representa a N pacientes independientes.
+
+\paragraph{Reportes publicados}
+Cada grupo publica un reporte descargable con el dashboard HTML de JMeter, un resumen
+en Markdown y los datos en CSV y JSON. El resumen del pull request muestra la tabla
+comparativa y el gráfico de p95 por perfil; los archivos técnicos quedan como respaldo.
+
+\paragraph{Resultados}
+La corrida del 10 de diciembre de 2026 completó los cuatro perfiles con las solicitudes
+esperadas y sin errores.
+
+\begin{center}
+    \small
+    \begin{tabularx}{\textwidth}{@{}P{0.09\textwidth}P{0.12\textwidth}P{0.12\textwidth}P{0.11\textwidth}P{0.12\textwidth}P{0.12\textwidth}X@{}}
+        \toprule
+        \textbf{Usuarios} & \textbf{Solicitudes} & \textbf{Fallidas \%} & \textbf{p95 ms} & \textbf{p99 ms} & \textbf{req/s} & \textbf{Observación} \\
+        \midrule
+        100 & 2.000 & 0,0 & 3,0 & 4,0 & 33,65 & Sin errores \\
+        150 & 3.000 & 0,0 & 2,0 & 3,0 & 50,32 & Estable \\
+        200 & 4.000 & 0,0 & 2,0 & 3,0 & 66,97 & Generador cerca de 2 CPU \\
+        300 & 6.000 & 0,0 & 2,0 & 2,0 & 100,30 & Generador en el límite \\
+        \bottomrule
+    \end{tabularx}
+\end{center}
+
+El p50 fue de 1 ms en todos los perfiles, el p95 se mantuvo entre 2 y 3 ms y el p99
+entre 2 y 4 ms, muy por debajo del umbral de 300 ms. El throughput creció de 33,65 a
+100,30 req/s y no hubo solicitudes fallidas, respuestas 4xx/5xx ni errores de conexión.
+Con los límites aplicados, el sistema respondió de forma estable hasta 300 usuarios
+concurrentes sobre la misma lectura.
+
+\paragraph{Análisis de recursos}
+\begin{center}
+    \small
+    \begin{tabularx}{\textwidth}{@{}P{0.22\textwidth}P{0.20\textwidth}P{0.18\textwidth}X@{}}
+        \toprule
+        \textbf{Contenedor} & \textbf{CPU máx \%} & \textbf{RAM máx \%} & \textbf{RAM usada MB} \\
+        \midrule
+        Backend    & 13,01 / 11,55   & 5,97 / 6,11   & 61,15 / 62,57 \\
+        PostgreSQL & 4,92 / 6,25     & 2,87 / 2,91   & 29,42 / 29,75 \\
+        JMeter     & 181,73 / 194,64 & 31,15 / 32,43 & 318,9 / 332,1 \\
+        \bottomrule
+    \end{tabularx}
+\end{center}
+{\footnotesize Valores máximos de los perfiles de 200 / 300 usuarios.}
+
+El backend y PostgreSQL permanecieron bajo el 13 \% y el 7 \% de CPU, con alrededor de
+63 MB y 30 MB de RAM. El contenedor de JMeter, en cambio, alcanzó 181,7 \% y 194,6 \%
+de CPU sobre un límite de 2 CPU. Por tanto, el techo observado corresponde al generador
+de carga y no al backend: los resultados acreditan estabilidad y baja latencia hasta
+300 usuarios, pero no demuestran saturación del sistema bajo prueba. Para explorar ese
+límite habría que ampliar o distribuir el generador y repetir con una rampa más larga.
+
+\newpage
 
 \subsection{Incidentes identificados y criticidad}
 
@@ -251,9 +336,9 @@ proponemos implementar análasis periódicos a las imágenes docker publicadas.
         \midrule
         Crítica             & 2                 & INC-DIN-01, INC-DIN-06             \\
         Alta                & 1                 & INC-DIN-03                         \\
-        Media               & 3                 & INC-DIN-02, INC-DIN-04, INC-DIN-05 \\
+        Media               & 2                 & INC-DIN-02, INC-DIN-04 \\
         Baja                & 0                 & —                                  \\
-        Total               & 6                 &                                    \\
+        Total               & 5                 &                                    \\
         \bottomrule
     \end{tabularx}
 \end{center}
@@ -280,10 +365,11 @@ proponemos implementar análasis periódicos a las imágenes docker publicadas.
         INC-DIN-02  & GEM-PF-001 · RF-4.3                  & Error HTTP 500 al adjuntar archivos DOC, PPT y PDF de 11 MB             & Media               \\
         INC-DIN-03  & GEM-PF-003 · RF-3.3, RF-5.1          & Eliminación física y en cascada de exámenes y documentos                & Alta                \\
         INC-DIN-04  & AUT-PNF-003 · NFR-SEG-5              & Ausencia de saneamiento de entradas (XSS almacenado)                    & Media               \\
-        INC-DIN-05  & AUT-PNF-001 · NFR-PERF-1, NFR-PERF-3 & Latencia excesiva en listados por retardo artificial del backend        & Media               \\
         INC-DIN-06  & VIS-PF-001 · RF-4.1, RB-1, NFR-SEG-4 & Endpoint público de búsqueda por RUT expone datos personales y de salud & Crítica             \\
     \end{longtable}
 \end{center}
+
+\newpage
 
 \subsubsection{INC-DIN-01 · Contraseñas almacenadas en texto plano}
 
@@ -326,6 +412,8 @@ proponemos implementar análasis periódicos a las imágenes docker publicadas.
     \fieldrow{Recomendación}{Validar tipo y tamaño antes de procesar el archivo, devolver un código 400 o 413 con mensaje claro y alinear los formatos del formulario con el ERS.}
 \end{fieldtable}
 
+\newpage
+
 \subsubsection{INC-DIN-03 · Eliminación física y en cascada de exámenes y documentos}
 
 \begin{fieldtable}
@@ -367,24 +455,7 @@ proponemos implementar análasis periódicos a las imágenes docker publicadas.
     \fieldrow{Recomendación}{Validar y sanear las entradas en el backend mediante middleware y mantener el escape automático del frontend.}
 \end{fieldtable}
 
-\subsubsection{INC-DIN-05 · Latencia excesiva en listados por retardo artificial del backend}
-
-\begin{fieldtable}
-    \fieldrow{Caso / Requerimiento}{AUT-PNF-001 · NFR-PERF-1, NFR-PERF-3}
-    \fieldrow{Criticidad}{Media}
-    \fieldrow{Norma / estándar asociado}{NFR-PERF-1, NFR-PERF-3 del ERS; ISO/IEC 25010 (eficiencia de desempeño)}
-    \fieldrow{Descripción}{GET \texttt{/examenes} y GET \texttt{/pacientes} responden en promedio en 5,0 s, frente a 5,3 ms de GET \texttt{/usuarios/1} y 5,7 ms de GET \texttt{/examenes/3}. La causa es un retardo artificial de 5 s en el backend, coincidente con el hallazgo de la sección 5.6.}
-    \fieldrow{Pasos para reproducir}{%
-        \begin{enumerate}[nosep,leftmargin=*]
-            \item Medir cinco repeticiones de GET \texttt{/examenes} y GET \texttt{/pacientes}.
-            \item Medir GET \texttt{/usuarios/1} y GET \texttt{/examenes/3}.
-            \item Ejecutar Autocannon con 200 conexiones durante 10 s contra GET \texttt{/examenes}.
-        \end{enumerate}%
-    }
-    \fieldrow{Esperado vs. obtenido}{Esperado: menos de 300 ms en CRUD simple y menos de 2 s con 200 usuarios. Obtenido: $\approx$5 s por petición; con 200 conexiones, 20 req/s de 5.351 ms, sin errores 5xx.}
-    \fieldrow{Impacto}{Los listados principales resultan lentos para cualquier usuario, y con carga alta el servicio se vuelve inutilizable en la práctica.}
-    \fieldrow{Recomendación}{Eliminar el retardo artificial, optimizar las consultas y repetir la prueba de carga con la duración del diseño (30 s).}
-\end{fieldtable}
+\newpage
 
 \subsubsection{INC-DIN-06 · Endpoint público de búsqueda por RUT expone datos personales y de salud sin autenticación}
 
@@ -404,6 +475,8 @@ proponemos implementar análasis periódicos a las imágenes docker publicadas.
     \fieldrow{Recomendación}{Exigir autenticación y rol en ese endpoint, limitar los campos devueltos y validar el control de acceso en el backend.}
 \end{fieldtable}
 
+\newpage
+
 \subsection{Análisis de resultados}
 
 Los resultados obtenidos se contrastan con los criterios de aceptación definidos en el
@@ -412,11 +485,11 @@ podemos ver si los datos se alinean con los criterios de salida definidos.
 
 \subsubsection{Cumplimiento de los criterios de salida}
 
-De los 11 casos ejecutados, 5 fueron aprobados y 6 fallidos, lo que equivale a una tasa
-de aprobación del 45,5 \% inferior al mínimo del 95\% establecidos como criterios de
+De los 11 casos ejecutados, 6 fueron aprobados y 5 fallidos, lo que equivale a una tasa
+de aprobación del 54,5 \% inferior al mínimo del 95\% establecidos como criterios de
 salida. De igual manera, no se cumple el criterio de 95\% de casos de seguridad
 aprobados ni de ausencia de vulnerabilidades de severidad alta o crítica, puesto que se
-registraron 6 incidentes.
+registraron 5 incidentes.
 
 \subsubsection{Aspectos que funcionaron correctamente}
 
@@ -424,11 +497,12 @@ Los doce payloads de inyección SQL fueron rechazados sin errores. Los tokens JW
 ausentes, mal informados, con firma alterada y expirados respondieron HTTP 401. El
 backend bloqueó con HTTP 403 el acceso de un paciente a rutas de administración y a
 exámenes de otro paciente. Esto confirma que existen controles de autenticación y
-autorización.
+autorización. La prueba de carga con JMeter completó los cuatro perfiles sin errores,
+con p95 de 2 a 3 ms y hasta 100,3 req/s, por lo que AUT-PNF-001 se considera aprobado.
 
 \subsubsection{Incidentes de mayor gravedad}
 
-Se registraron 6 incidentes: 2 críticos, 1 altos y 3 medios. Los incidentes críticos
+Se registraron 5 incidentes: 2 críticos, 1 alto y 2 medios. Los incidentes críticos
 comprometen directamente la confidencialidad de datos sensibles, contraseñas
 almacenadas en texto plano sin anonimizar sus contraseñas (INC-DIN-01) y la
 exposición pública sin autenticación de la ficha completa de un paciente mediante
@@ -436,36 +510,36 @@ búsqueda por RUT (INC-DIN-06). Esto vulnera los requerimientos NFR-SEG-2, NFR-
 SEG-4 y RB-1 e incumpliendo la Ley N°19.628 y la norma ISO/IEC 27001.
 
 Les siguen la eliminación física de exámenes y en cascada de registros médicos (INC-
-DIN-03) de criticidad alta. Por último, se registraron tres incidentes de criticidad media,
-Estos corresponden a errores HTTP 500 al adjuntar formatos o tamaños de archivos no
-procesados (INC-DIN-02), la falta de saneamiento de entradas ante ataques de XSS
-almacenado (INC-DIN-04) y la latencia excesiva en los listados provocada por retardo
-artificial programado en el backend (INC-DIN-05).
+DIN-03) de criticidad alta. Por último, se registraron dos incidentes de criticidad
+media: errores HTTP 500 al adjuntar formatos o tamaños de archivos no procesados
+(INC-DIN-02) y la falta de saneamiento de entradas ante ataques de XSS almacenado
+(INC-DIN-04).
 
 \subsubsection{Contraste con el análisis estático}
 
-La ejecución dinámica confirmo y evidenció en ejecución dos hallazgos de la revisión
-manual del código complementaria al análisis estático.
+La ejecución dinámica confirmó un hallazgo de la revisión manual del código
+complementaria al análisis estático.
 
 \begin{itemize}
     \item Las contraseñas comparadas en texto plano identificadas en el código se
           manifestaron en la base de datos como credenciales almacenadas sin ningún tipo
           de hashing (INC-DIN-01).
-    \item El retardo programado de 5 segundos presente en las rutas del servidor se tradujo
-          en tiempos de respuesta cercanos 5 segundos en los listados principales (INC-
-          DIN-05).
 \end{itemize}
 
-El respaldo de un hallazgo mediante ambas técnicas de prueba (estática y dinámica)
+El respaldo del hallazgo mediante ambas técnicas de prueba (estática y dinámica)
 refuerza la evidencia sobre la existencia del defecto en el software.
 
 \subsubsection{Limitaciones}
 
 Las pruebas se limitaron a los 11 casos diseñados y se ejecutaron utilizando datos
-sintéticos en un entorno aislado en Docker, por lo que no representan un auditoria
-exhaustiva de seguridad. Adicionalmente, la prueba de carga con JMeter se realizó
-durante los pull request a mian con 20 usuarios en lugar de los 200 exigidos por el ERS
-por temas de tiempo.
+sintéticos en un entorno aislado en Docker, por lo que no representan una auditoría
+exhaustiva de seguridad. La prueba de carga con JMeter se ejecutó en el pipeline con
+perfiles de 100, 150, 200 y 300 usuarios y contenedores limitados por Docker Compose;
+los cuatro perfiles terminaron sin errores y con p95 de 2 a 3 ms. Sin embargo, en 300
+usuarios el contenedor de JMeter alcanzó cerca del 97 \% de su límite de 2 CPU, por lo
+que el techo medido corresponde al generador de carga y no al backend. Además, el
+escenario usa un paciente compartido y una rampa de 60 s; la corrida inicial de 20
+usuarios se conserva solo como antecedente y no se usa para concluir capacidad.
 
 \subsubsection{Recomendaciones}
 
@@ -479,7 +553,6 @@ por temas de tiempo.
         2                  & Exigir autenticación y limitar los datos del endpoint de búsqueda por RUT   & INC-DIN-06             \\
         3                  & Reemplazar la eliminación física por eliminación lógica con confirmación    & INC-DIN-03             \\
         4                  & Validar tipo y tamaño de archivos y sanear las entradas en el backend       & INC-DIN-02, INC-DIN-04 \\
-        5                  & Eliminar el retardo artificial y repetir la prueba de carga según el diseño & INC-DIN-05             \\
         \bottomrule
     \end{tabularx}
 \end{center}

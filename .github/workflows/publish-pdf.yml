@@ -1,33 +1,52 @@
-name: Compile LaTeX to PDF
+name: Compilar y publicar informe PDF
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
     paths:
-      - 'docs/examen/gestion/**.tex'
+      - 'docs/examen/documento/**'
+      - '.github/workflows/publish-pdf.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/examen/documento/**'
+      - '.github/workflows/publish-pdf.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: informe-pdf-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build_latex:
+  build-informe:
+    name: Compilar informe y publicar PDF
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout del repositorio
         uses: actions/checkout@v4
 
-      - name: Compilar documento LaTeX
+      - name: Compilar informe con XeLaTeX
         uses: dante-ev/latex-action@latest
         with:
-          root_file: docs/examen/gestion/main.tex
-          # Especifica XeLaTeX como motor de compilación
-          compiler: xelatex
-          # Opcional: argumentos adicionales para latexmk
-          args: -interaction=nonstopmode -file-line-error
-          # instala Liberation Sans en el contenedor
+          working_directory: docs/examen/documento
+          root_file: informe.tex
+          compiler: latexmk
+          args: -xelatex -interaction=nonstopmode -halt-on-error
           extra_system_packages: fonts-liberation
 
-      - name: Subir PDF como artefacto
+      - name: Verificar PDF generado
+        run: |
+          test -s docs/examen/documento/build/informe.pdf
+          ls -lh docs/examen/documento/build/informe.pdf
+
+      - name: Publicar informe como artifact
         uses: actions/upload-artifact@v4
         with:
-          name: documento-gestion-pdf
-          # La ruta correcta del PDF generado (mismo nombre que main.tex)
-          path: docs/examen/gestion/build/main.pdf
+          name: informe-cuidarteplus-${{ github.sha }}
+          path: docs/examen/documento/build/informe.pdf
+          retention-days: 30
+          if-no-files-found: error

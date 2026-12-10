@@ -6,19 +6,36 @@ from openapi_discovery import ApiPrefixes
 from rut_generator import ChileanRutGenerator
 
 
-class LightPrScenario:
-    """Escenario de carga ligera para Pull Requests (20 solicitudes GET consecutivas)."""
+class ConcurrentUsersScenario:
+    """Escenario JMeter reutilizable: carga concurrente sobre dos GET por iteración."""
 
     def __init__(self, prefixes: ApiPrefixes) -> None:
         self.prefixes = prefixes
 
-    def build_to_file(self, output_path: str | Path) -> Path:
+    def build_to_file(
+        self,
+        output_path: str | Path,
+        users: int = 1,
+        loops: int = 10,
+        ramp_time: int = 1,
+    ) -> Path:
+        if users < 1:
+            raise ValueError("users debe ser un entero positivo.")
+        if loops < 1:
+            raise ValueError("loops debe ser un entero positivo.")
+        if ramp_time < 0:
+            raise ValueError("ramp_time no puede ser negativo.")
+
         builder = JmxPlanBuilder(
-            plan_name="Cuidarte+ JMeter PR Light",
+            plan_name=f"Cuidarte+ JMeter — {users} usuarios",
             serialize_thread_groups=True)
 
         self._add_setup_group(builder)
-        self._add_load_group(builder)
+        self._add_load_group(
+            builder,
+            users=users,
+            loops=loops,
+            ramp_time=ramp_time)
         self._add_teardown_group(builder)
         return builder.save(output_path)
 
@@ -88,12 +105,19 @@ class LightPrScenario:
             "Store Paciente ID",
             'props.put("paciente_test_id", vars.get("paciente_test_id"))')
 
-    def _add_load_group(self, builder: JmxPlanBuilder) -> None:
+    def _add_load_group(
+        self,
+        builder: JmxPlanBuilder,
+        users: int = 1,
+        loops: int = 10,
+        ramp_time: int = 1,
+    ) -> None:
         load_ht = builder.add_thread_group(
-            name="01_Load_Light_20_Consecutive_GET",
+            name="01_Load_Concurrent_Users",
             tg_type="normal",
-            threads=1,
-            loops=10)
+            threads=users,
+            loops=loops,
+            ramp_time=ramp_time)
         builder.add_header_manager(
             load_ht,
             "Auth Medico Load",
@@ -130,3 +154,7 @@ class LightPrScenario:
             method="DELETE",
             path=f"{self.prefixes.pacientes}/${{__P(paciente_test_id)}}")
         builder.add_status_assertion(delete_paciente, 200)
+
+
+# Compatibilidad con importaciones anteriores.
+LightPrScenario = ConcurrentUsersScenario

@@ -1,135 +1,68 @@
 \section{Criterios de calidad}
+Para asegurar la calidad, seguridad y el cumplimiento del marco normativo en el proyecto Cuidarte+ emplearemos como referencia la norma ISO/IEC 25010 relacionada a la calidad, la norma ISO/IEC 27001 relacionada a la seguridad y la norma ISO 9001 relacionada a la mejora continua. Estos estándares marcan un camino a seguir para aplicar las mejores prácticas dentro del desarrollo de software.
 
-Para asegurar la calidad, seguridad y el cumplimiento del marco normativo en el proyecto
-Cuidarte+ emplearemos como referencia la norma \textbf{ISO/IEC 25010} relacionada a la
-calidad, la norma \textbf{ISO/IEC 27001} relacionada a la seguridad y la norma \textbf{ISO 9001}
-relacionada a la mejora continua.
-
-Estos estandarés marcan un camino a seguir para seguir las mejores prácticas dentro del desarrollo de software.
-
-Podemos desglosar los criterios en las siguientes categorías.
-
-\newpage
+Podemos desglosar los criterios en las siguientes categorías:
 
 \subsection{Usabilidad}
-
-Este punto evalúa que tan fácil de usar y aprender es el sistema, para usuarios con
-diferentes capacidades
-
+Este punto evalúa qué tan fácil de usar y aprender es el sistema para usuarios con diferentes capacidades:
 \begin{itemize}
-    \item \textbf{Facilidad de aprendizaje:} El sistema debe presentar una curva de aprendizaje
-          mínima, un usuario promedio debe poder ingresar a las acciones principales del
-          sistema con muy pocos clicks.
-    \item \textbf{Mensajes claros:} El sistema debe ser claro con los avisos que le entrega al
-          usuario. Por ejemplo, en vez de mostrar un error genérico del servidor, debe
-          mostrar algo como “no se pudo guardar el examen, intente de nuevo”
-    \item \textbf{Interfaz de usuario clara:} El sistema debe tener una interfaz de usuario clara
-          respecto a su uso, cuidando la tipografía en forma y tamaño. Por ejemplo, el
-          formulario de registro de un paciente debe presentar etiquetas visibles para cada
-          campo, botones con nombres descriptivos y mensajes que indiquen qué
-          información falta o es incorrecta.
-    \item \textbf{Accesibilidad:} El sistema debe adherirse técnicamente para asegurar el
-          funcionamiento de la navegación por teclado y lectores de pantalla. Por ejemplo,
-          que el formulario de registro pueda completarse y enviarse solo usando la tecla
-          Tab y Enter, sin necesidad del ratón.
+    \item \textbf{Facilidad de aprendizaje:} el sistema debe presentar una curva de aprendizaje mínima; un usuario promedio debe poder ingresar a las acciones principales del sistema con muy pocos clics.
+    \item \textbf{Mensajes claros:} el sistema debe ser claro con los avisos que le entrega al usuario. Por ejemplo, en vez de mostrar un error genérico del servidor, debe mostrar algo como ``no se pudo guardar el examen, intente de nuevo'' o indicar explícitamente el motivo del rechazo de un archivo o campo inválido.
+    \item \textbf{Interfaz de usuario clara:} el sistema debe tener una interfaz de usuario clara respecto a su uso, cuidando la tipografía en forma y tamaño. Por ejemplo, el formulario de registro de un paciente debe presentar etiquetas visibles para cada campo, botones con nombres descriptivos y mensajes que indiquen qué información falta o es incorrecta.
+    \item \textbf{Accesibilidad:} el sistema debe adherirse técnicamente para asegurar el funcionamiento de la navegación por teclado y lectores de pantalla. Por ejemplo, que el formulario de registro e inicio de sesión puedan completarse y enviarse solo usando las teclas \texttt{Tab} y \texttt{Enter}, sin necesidad del ratón.
 \end{itemize}
 
 \subsection{Fiabilidad}
-
-Es la capacidad del sistema de mantener el rendimiento bajo las condiciones pactadas
-en un tiempo determinado.
-
+Es la capacidad del sistema de mantener el rendimiento bajo las condiciones pactadas en un tiempo determinado:
 \begin{itemize}
-    \item \textbf{Tolerancia a fallos:} El sistema debe poder manejar errores y no implicar, caída
-          del servicio, perdida de datos o corrupción de estos. Por ejemplo, si falla la subida
-          del documento al registrar un examen, el examen no debería quedar guardado a
-          medias.
-    \item \textbf{Trazabilidad:} Registro inalterable de auditoria para acciones críticas como crear,
-          editar y eliminar.
-    \item \textbf{Disponibilidad:} Mantener el sistema funcionando en márgenes críticos de
-          funcionamiento no inferior al 99.5\% mensual de tiempo activo del servicio. Por
-          ejemplo, si el sistema presenta una interrupción temporal, debe recuperarse sin
-          perder los registros previamente guardados y volver a estar disponible dentro del
-          tiempo de recuperación definido.
+    \item \textbf{Tolerancia a fallos:} el sistema debe poder manejar errores sin implicar caída del servicio, pérdida de datos o corrupción de estos. Por ejemplo, si falla la subida de documentos al registrar un examen, el examen no debería quedar guardado de forma inconsistente o incompleta.
+    \item \textbf{Trazabilidad:} registro inalterable de auditoría para acciones críticas como crear, editar y eliminar.
+    \item \textbf{Disponibilidad:} mantener el sistema funcionando en márgenes críticos de operación no inferiores al 99,5\,\% mensual de tiempo activo del servicio. Por ejemplo, si el sistema presenta una interrupción temporal, debe recuperarse sin perder los registros previamente guardados y volver a estar disponible dentro del tiempo de recuperación definido.
 \end{itemize}
 
 \subsection{Rendimiento}
-
-Enfocado en dar la mejor utilización a los recursos del sistema, para garantizar una
-correcta operación bajo demanda.
-
+Enfocado en dar la mejor utilización a los recursos del sistema, para garantizar una correcta operación bajo demanda:
 \begin{itemize}
-    \item \textbf{Tiempo de respuesta:} El tiempo de respuesta bajo carga normal no pueden
-          superar 2 segundos para acciones CRUD, es decir, si se elimina un examen, por
-          ejemplo, este debe eliminarse en un tiempo máximo de 2 segundos.
-    \item \textbf{Carga de la interfaz:} La interfaz debe cargarse en un tiempo menor a 2 segundos.
-          Por ejemplo, al ingresar al panel principal, el usuario debe poder visualizar sus
-          elementos esenciales en menos de 2 segundos.
-    \item \textbf{Concurrencia:} Soportar 200 usuarios concurrentes (configurable). Por ejemplo,
-          que haya 200 médicos y pacientes consultando exámenes al mismo tiempo sin
-          que el sistema se vuelva lento.
-    \item \textbf{Carga de documentos:} El proceso de subida y almacenamiento de documentos
-          no debe superar los 5 segundos.
+    \item \textbf{Tiempo de respuesta:} el tiempo de respuesta bajo carga normal no puede superar los 2 segundos para acciones CRUD (y menor a 300 ms en operaciones simples); es decir, si se elimina o consulta un examen, este debe responder dentro de los umbrales definidos.
+    \item \textbf{Carga de la interfaz:} la interfaz debe cargarse en un tiempo menor a 2 segundos. Por ejemplo, al ingresar al panel principal, el usuario debe poder visualizar sus elementos esenciales en menos de 2 segundos.
+    \item \textbf{Concurrencia:} soportar 200 usuarios concurrentes (configurable). Por ejemplo, que haya 200 médicos y pacientes consultando exámenes al mismo tiempo sin que el sistema se degrade ni arroje errores de servidor.
+    \item \textbf{Carga de documentos:} el proceso de subida y almacenamiento de documentos no debe superar los 5 segundos (con un límite normativo máximo de 10 segundos).
 \end{itemize}
 
-\newpage
-
 \subsection{Mantenibilidad}
-
-Asegura la facilidad de modificar el sistema Cuidarte+ a lo largo del tiempo.
-
+Asegura la facilidad de modificar el sistema Cuidarte+ a lo largo del tiempo:
 \begin{itemize}
-    \item \textbf{Modularidad de la arquitectura:} El código debe estar estructurado limpiamente,
-          separado entre cliente y servidor. Es decir, que una ruta del backend solo reciba
-          la petición y delegue la lógica a un controlador, en vez de mezclar todo en un
-          mismo archivo, por ejemplo.
-    \item \textbf{Estándares de codificación:} Implementación de herramientas para mantener el
-          código legible.
-    \item \textbf{Documentación activa:} Mantener documentación relacionada al proyecto. Por
-          ejemplo, mantener documentados los endpoints de la API, sus parámetros, las
-          respuestas esperadas y los códigos de error, así otro desarrollador podrá utilizar
-          y mantener los servicios.
-    \item \textbf{Pruebas automatizadas:} Realización de pruebas unitarias para proteger el
-          sistema ante refactorizaciones.
+    \item \textbf{Modularidad de la arquitectura:} el código debe estar estructurado limpiamente, separado entre cliente y servidor. Es decir, que una ruta del backend solo reciba la petición y delegue la lógica a un controlador, en vez de mezclar todo en un mismo archivo.
+    \item \textbf{Estándares de codificación:} implementación de herramientas de análisis estático para mantener el código legible y con baja complejidad cognitiva.
+    \item \textbf{Documentación activa:} mantener documentación relacionada al proyecto, especificando los endpoints de la API, sus parámetros, las respuestas esperadas y los códigos de error.
+    \item \textbf{Pruebas automatizadas:} realización de pruebas automatizadas de integración y extremo a extremo para proteger el sistema ante refactorizaciones y nuevas versiones.
 \end{itemize}
 
 \subsection{Seguridad}
-
-Se definen los controles para resguardar la información y los sistemas.
-
+Se definen los controles para resguardar la información y los sistemas:
 \begin{itemize}
-    \item \textbf{Cifrado en tránsito:} Uso de TLS (Capa de transporte segura) 1.2 o superior.
-    \item \textbf{Restringir el acceso basado en roles:} Implementar RBAC tanto en frontend
-          como en backend. Por ejemplo, si un paciente intenta acceder al examen de otro
-          paciente cambiando el identificador en la URL, el servidor debe rechazar la
-          solicitud con un error de acceso denegado.
-    \item \textbf{Autenticación:} Implementar autenticación mediante JWT firmados y de corta
-          duración. Es decir, cuando un usuario inicia sesión, el sistema debe verificar sus
-          credenciales y emitir un token de acceso firmado con un tiempo de expiración
-          definido. Una vez vencido, el token no debe permitir acceder a recursos
-          protegidos.
-    \item \textbf{Encriptación de credenciales:} Usar algoritmos para encriptar las credenciales
-          de acceso (bcrypt).
-    \item \textbf{Mitigación de vulnerabilidades:} Tomar medidas para evitar SQL injection y
-          XSS entre otros. Por ejemplo, que las búsquedas de pacientes usen consultas
-          preparadas, de modo que un texto ingresado como código SQL se trate solo como
-          texto de búsqueda.
+    \item \textbf{Cifrado en tránsito:} uso de TLS (Capa de transporte segura) 1.2 o superior.
+    \item \textbf{Restringir el acceso basado en roles:} implementar RBAC tanto en frontend como en backend. Por ejemplo, si un paciente intenta acceder al examen de otro paciente cambiando el identificador en la URL, o intenta buscar pacientes por RUT, el servidor debe rechazar la solicitud con un error de acceso denegado.
+    \item \textbf{Autenticación:} implementar autenticación mediante JWT firmados y de corta duración. Una vez vencido o alterado, el token no debe permitir acceder a recursos protegidos.
+    \item \textbf{Encriptación de credenciales:} usar algoritmos seguros para encriptar las credenciales de acceso (\texttt{bcrypt}), prohibiendo su almacenamiento en texto plano.
+    \item \textbf{Mitigación de vulnerabilidades:} tomar medidas para evitar SQL injection y XSS entre otros, utilizando consultas preparadas y sanitización de entradas.
 \end{itemize}
 
 \subsection{Análisis ético y normativo}
-
-El proyecto Cuidarte+ debe proteger los datos médicos de sus usuarios, garantizando la
-privacidad, confidencialidad y uso responsable de la información.
-
+El proyecto Cuidarte+ debe proteger los datos médicos de sus usuarios, garantizando la privacidad, confidencialidad y uso responsable de la información:
 \begin{itemize}
-    \item \textbf{Privacidad:} solo los usuarios autorizados podrán acceder a la información
-          médica.
-    \item \textbf{Responsabilidad:} el sistema se debe garantizar la integridad de los registros y
-          mantener trazabilidad de las acciones realizadas.
-    \item \textbf{Cumplimiento normativo:} se considerarán la Ley N.º 20.584, relacionada con
-          los derechos de las personas en atención de salud, y las leyes N.º 19.628 y N.º
-          21.719, relativas a la protección de datos personales, considerando su vigencia y
-          aplicabilidad.
+    \item \textbf{Privacidad:} solo los usuarios autorizados podrán acceder a la información médica.
+    \item \textbf{Responsabilidad:} el sistema debe garantizar la integridad de los registros y mantener trazabilidad de las acciones realizadas.
+    \item \textbf{Cumplimiento normativo:} se considerarán la Ley N.\textsuperscript{o} 20.584, relacionada con los derechos de las personas en atención de salud, y las Leyes N.\textsuperscript{o} 19.628 y N.\textsuperscript{o} 21.719, relativas a la protección de datos personales, considerando su vigencia y aplicabilidad.
 \end{itemize}
 
 \newpage
+
+\subsection{Actualización de criterios según ERS 2.0}
+Respecto a la versión 1.1, la Especificación de Requerimientos de Software 2.0 incorpora criterios funcionales y de control de acceso específicos que amplían el alcance de verificación:
+\begin{itemize}
+    \item \textbf{Obligatoriedad y validación de RUT en registro (\texttt{RF-2.2}):} todo registro público de paciente exige ingresar un RUT chileno válido, verificando tanto su formato como su dígito verificador.
+    \item \textbf{Búsqueda por RUT restringida por rol (\texttt{RF-2.3}):} la consulta de pacientes y su ficha clínica mediante RUT queda habilitada exclusivamente para usuarios autenticados con rol \texttt{medico} o \texttt{admin}, bloqueando el acceso anónimo y de usuarios con rol \texttt{paciente}.
+    \item \textbf{Visibilidad de roles y conteo de documentos (\texttt{RF-2.6}, \texttt{RF-4.3}):} el listado de usuarios incorpora explícitamente la columna \textit{Rol} y el listado de exámenes incorpora la columna \textit{Documentos} indicando la cantidad de adjuntos asociados.
+    \item \textbf{Adjuntos clínicos exclusivamente en PDF (\texttt{RF-4.3}):} se restringe la carga de documentos médicos únicamente al formato \texttt{PDF} (quedando fuera de alcance los formatos DOC, PPT e imágenes), permitiendo adjuntar hasta \textbf{10 documentos PDF} por examen con un máximo de 10 MB por archivo.
+\end{itemize}

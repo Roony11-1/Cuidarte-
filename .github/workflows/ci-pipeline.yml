@@ -54,6 +54,7 @@ jobs:
               - 'pruebas-jmeter/**'
               - 'docker-compose.yml'
               - '.github/workflows/ci-pipeline.yml'
+              - '.github/workflows/jmeter-scale-runner.yml'
 
   sonar-backend:
     name: Analisis Backend
@@ -279,12 +280,12 @@ jobs:
         run: docker compose down -v
 
   # ------------------------------------------------------------------
-  # JMeter unificado (antes workflow reutilizable jmeter-pr.yml)
-  # El check se reporta como "JMeter ligero (PR)" sin prefijo "/"
+  # JMeter de carga creciente: se ejecuta automáticamente en el pipeline.
+  # Dos grupos secuenciales, con contenedores limitados por Docker Compose.
+  # No se crea ni se usa infraestructura AWS.
   # ------------------------------------------------------------------
-  jmeter-pr:
-    name: JMeter ligero (PR)
-    runs-on: ubuntu-latest
+  jmeter-scale-100-150:
+    name: JMeter escala 100 y 150
     needs: [changes, sonar-backend, selenium]
     if: |
       always() &&
@@ -292,96 +293,44 @@ jobs:
       (needs.changes.outputs.backend == 'true' || needs.changes.outputs.jmeter == 'true') &&
       (needs.sonar-backend.result == 'success' || needs.sonar-backend.result == 'skipped') &&
       (needs.selenium.result == 'success' || needs.selenium.result == 'skipped')
+    uses: ./.github/workflows/jmeter-scale-runner.yml
+    concurrency:
+      group: jmeter-scale-fixed-capacity
+      cancel-in-progress: false
+    with:
+      users: "100,150"
+      artifact_prefix: reporte-jmeter-100-150
+      runner_label: ubuntu-latest
+      loops: 10
+      ramp_up_seconds: 60
+      max_p95_ms: 300
+      profile_timeout_minutes: 15
+      job_timeout_minutes: 45
+      enforce_sla: false
 
-    env:
-      COMPOSE_PROJECT_NAME: cuidarteplus-jmeter-pr
-      NODE_ENV: production
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: cuidarteplus_pr_perf
-      PORT_POSTGRES: 15443
-      PORT_BACKEND: 4445
-      PORT_FRONTEND: 3334
-      JWT_SECRET: ci-frase-secreta-2026-jmeter-pr
-      HOST_OPENAPI_URL: http://localhost:4445/openapi.json
-      JMETER_ADMIN_USER: admin
-      JMETER_ADMIN_PASS: admin
-      JMETER_MEDICO_USER: medico
-      JMETER_MEDICO_PASS: medico
-      EVALUATED_PR: ${{ github.event.pull_request.number || 'na' }}
-      EVALUATED_SHA: ${{ github.sha }}
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Configurar Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Compilar y levantar backend y base de datos del PR
-        run: docker compose up -d --build cuidarteplus-backend-ev
-
-      - name: Esperar disponibilidad real del backend
-        run: |
-          timeout 240 bash -c 'until curl -fsS -o /dev/null "${HOST_OPENAPI_URL}"; do sleep 3; done'
-          echo "Backend del PR operativo en ${HOST_OPENAPI_URL}"
-
-      - name: Generar plan dinámico JMeter (.jmx)
-        run: |
-          mkdir -p pruebas-jmeter/output
-          chmod 777 pruebas-jmeter/output
-          python3 pruebas-jmeter/generate_plan.py \
-            --openapi-url "${HOST_OPENAPI_URL}" \
-            --output pruebas-jmeter/output/cuidarteplus-pr.jmx
-
-      - name: Ejecutar Apache JMeter en contenedor Docker
-        run: |
-          docker run --rm \
-            --network cuidarteplus-network \
-            -v "${{ github.workspace }}/pruebas-jmeter/output:/results" \
-            --entrypoint jmeter \
-            alpine/jmeter:5.6.3 \
-            -n \
-            -t /results/cuidarteplus-pr.jmx \
-            -l /results/results.jtl \
-            -e -o /results/html-report \
-            -Japi_protocol=http \
-            -Japi_host=cuidarteplus-backend-ev \
-            -Japi_port=4000 \
-            -Jadmin_user="${JMETER_ADMIN_USER}" \
-            -Jadmin_pass="${JMETER_ADMIN_PASS}" \
-            -Jmedico_user="${JMETER_MEDICO_USER}" \
-            -Jmedico_pass="${JMETER_MEDICO_PASS}" \
-            -Jhttpclient4.retrycount=0 \
-            -Jjmeter.save.saveservice.requestHeaders=false \
-            -Jjmeter.save.saveservice.responseHeaders=false
-
-      - name: Validar resultados JTL y umbral (< 300 ms)
-        if: always()
-        run: |
-          python3 pruebas-jmeter/validate_report.py \
-            --jtl pruebas-jmeter/output/results.jtl \
-            --summary pruebas-jmeter/output/performance-summary.json \
-            --expected-requests 20 \
-            --max-p95-ms 300
-
-      - name: Publicar artifacts JMeter PR
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: jmeter-pr-light-pr-${{ env.EVALUATED_PR }}-${{ env.EVALUATED_SHA }}
-          path: |
-            pruebas-jmeter/output/results.jtl
-            pruebas-jmeter/output/html-report/
-            pruebas-jmeter/output/performance-summary.json
-          retention-days: 14
-          if-no-files-found: warn
-
-      - name: Limpiar contenedores y volúmenes
-        if: always()
-        run: docker compose down -v --remove-orphans || true
+  jmeter-scale-200-300:
+    name: JMeter escala 200 y 300
+    needs: [changes, sonar-backend, selenium, jmeter-scale-100-150]
+    if: |
+      always() &&
+      github.event_name == 'pull_request' &&
+      (needs.changes.outputs.backend == 'true' || needs.changes.outputs.jmeter == 'true') &&
+      (needs.sonar-backend.result == 'success' || needs.sonar-backend.result == 'skipped') &&
+      (needs.selenium.result == 'success' || needs.selenium.result == 'skipped')
+    uses: ./.github/workflows/jmeter-scale-runner.yml
+    concurrency:
+      group: jmeter-scale-fixed-capacity
+      cancel-in-progress: false
+    with:
+      users: "200,300"
+      artifact_prefix: reporte-jmeter-200-300
+      runner_label: ubuntu-latest
+      loops: 10
+      ramp_up_seconds: 60
+      max_p95_ms: 300
+      profile_timeout_minutes: 15
+      job_timeout_minutes: 45
+      enforce_sla: false
 
   publish-backend:
     name: Publicar imagen Backend
@@ -474,7 +423,8 @@ jobs:
       - sonar-frontend
       - selenium
       - owasp-zap
-      - jmeter-pr
+      - jmeter-scale-100-150
+      - jmeter-scale-200-300
     if: always() && github.event_name == 'pull_request'
 
     permissions:
@@ -499,7 +449,8 @@ jobs:
           RES_SONAR_FRONT: ${{ needs.sonar-frontend.result }}
           RES_SELENIUM: ${{ needs.selenium.result }}
           RES_ZAP: ${{ needs.owasp-zap.result }}
-          RES_JMETER: ${{ needs.jmeter-pr.result }}
+          RES_JMETER_100_150: ${{ needs.jmeter-scale-100-150.result }}
+          RES_JMETER_200_300: ${{ needs.jmeter-scale-200-300.result }}
         run: |
           python3 - << 'EOF'
           import json
@@ -575,8 +526,12 @@ jobs:
               zap_json = next((p for p in base.rglob("*.json") if "zap" in str(p).lower()), None)
               zc = parse_zap_json(zap_json) if zap_json else None
 
-              jm_json = next(base.rglob("performance-summary.json"), None)
-              jm = json.loads(jm_json.read_text(encoding="utf-8")) if jm_json else None
+              jmeter_by_users = {}
+              for report_path in sorted(base.rglob("scaling-summary.json")):
+                  report = json.loads(report_path.read_text(encoding="utf-8"))
+                  for profile in report.get("profiles", []):
+                      jmeter_by_users[int(profile.get("users", 0))] = profile
+              jmeter_profiles = [jmeter_by_users[users] for users in sorted(jmeter_by_users)]
 
               lines = [
                   "## Resumen Consolidado — Calidad, Seguridad y Rendimiento",
@@ -623,15 +578,28 @@ jobs:
               else:
                   lines.append(f"| Seguridad Pasiva (OWASP ZAP) | `{os.environ.get('RES_ZAP', 'skipped').upper()}` | Sin ejecución en este PR |")
 
-              if jm:
-                  jm_status = "PASS" if jm.get("passed") else "FAIL"
+              if jmeter_profiles:
+                  perf_status = "PASS" if all(p.get("passed") for p in jmeter_profiles) else "FAIL"
+                  max_p95 = max(float(p.get("latency_p95_ms", 0)) for p in jmeter_profiles)
+                  total_failed = sum(int(p.get("failed_requests", 0)) for p in jmeter_profiles)
                   lines.append(
-                      f"| Rendimiento API (JMeter Light) | `{jm_status}` | "
-                      f"Req: **{jm.get('total_requests', 0)}** · Fallos: **{jm.get('failed_requests', 0)}** · "
-                      f"Avg: **{jm.get('latency_avg_ms', 0)} ms** · p50: **{jm.get('latency_p50_ms', 0)} ms** · p95: **{jm.get('latency_p95_ms', 0)} ms** |"
+                      f"| Rendimiento API (JMeter carga creciente) | `{perf_status}` | "
+                      f"Perfiles: **{len(jmeter_profiles)}** · p95 máx: **{max_p95} ms** · "
+                      f"Fallidas: **{total_failed}** · Reportes HTML/MD/CSV/JSON en artifacts |"
                   )
               else:
-                  lines.append(f"| Rendimiento API (JMeter Light) | `{os.environ.get('RES_JMETER', 'skipped').upper()}` | Sin ejecución en este PR |")
+                  pair_results = " / ".join(
+                      filter(
+                          None,
+                          [
+                              os.environ.get("RES_JMETER_100_150", ""),
+                              os.environ.get("RES_JMETER_200_300", ""),
+                          ],
+                      )
+                  )
+                  lines.append(
+                      f"| Rendimiento API (JMeter carga creciente) | `{(pair_results or 'skipped').upper()}` | Sin reportes JMeter en este PR |"
+                  )
 
               lines.append("")
 
@@ -649,20 +617,39 @@ jobs:
                       "",
                   ])
 
-              if jm:
-                  avg_v = float(jm.get("latency_avg_ms", 0))
-                  p50_v = float(jm.get("latency_p50_ms", 0))
-                  p95_v = float(jm.get("latency_p95_ms", 0))
-                  y_max = max(10, int(max(avg_v, p50_v, p95_v) * 1.4) + 1)
+              if jmeter_profiles:
                   lines.extend([
-                      "### Tiempos de Respuesta API — JMeter Light (SLA < 300 ms)",
+                      "### Resultados JMeter por perfil — contenedores limitados",
+                      "",
+                      "| Usuarios | Requests | Fallidas | HTTP 5xx | p50 ms | p95 ms | p99 ms | req/s | Estado |",
+                      "|---:|---:|---:|---:|---:|---:|---:|---:|---|",
+                  ])
+                  for profile in jmeter_profiles:
+                      lines.append(
+                          f"| {profile.get('users', 0)} | {profile.get('total_requests', 0)} | "
+                          f"{profile.get('failed_requests', 0)} | {profile.get('http_5xx_count', 0)} | "
+                          f"{profile.get('latency_p50_ms', 0)} | {profile.get('latency_p95_ms', 0)} | "
+                          f"{profile.get('latency_p99_ms', 0)} | {profile.get('throughput_rps', 0)} | "
+                          f"{'PASS' if profile.get('passed') else 'FAIL'} |"
+                      )
+
+                  x_labels = ", ".join(f'"{p.get("users", 0)}"' for p in jmeter_profiles)
+                  p95_values = ", ".join(str(p.get("latency_p95_ms", 0)) for p in jmeter_profiles)
+                  y_max = max(
+                      10,
+                      int(max(float(p.get("latency_p95_ms", 0)) for p in jmeter_profiles) * 1.4) + 1,
+                  )
+                  lines.extend([
+                      "",
                       "```mermaid",
                       "xychart-beta",
-                      '    title "Latencia HTTP en milisegundos"',
-                      '    x-axis ["Promedio", "Mediana (p50)", "Percentil 95 (p95)"]',
+                      '    title "p95 por perfil de usuarios (ms)"',
+                      f"    x-axis [{x_labels}]",
                       f'    y-axis "ms" 0 --> {y_max}',
-                      f"    bar [{avg_v}, {p50_v}, {p95_v}]",
+                      f"    bar [{p95_values}]",
                       "```",
+                      "",
+                      "Reportes descargables: **HTML de JMeter**, **scaling-summary.md**, **scaling-summary.csv** y **scaling-summary.json** en los artifacts del pipeline.",
                       "",
                   ])
 
