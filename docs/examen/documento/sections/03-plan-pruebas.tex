@@ -1,0 +1,310 @@
+\section{Plan de pruebas}
+
+El presente plan de pruebas define la ruta metodológica y técnica para dar cumplimiento
+en calidad, seguridad y cumplimiento normativo de la plataforma web \textbf{Cuidarte+}
+(desarrollada por \textbf{CreaLab Spa}). Dado que el sistema procesa fichas médicas y
+antecedentes de salud de pacientes, la estrategia está orientada al resguardo de la
+\textbf{confidencialidad}, \textbf{integridad} y \textbf{disponibilidad}, en estricto apego a la ley
+\textbf{N° 19.628 y N° 21.719 de Protección de Datos Personales en Chile y las normas internacional
+    ISO/IEC 27001}, \textbf{ISO/IEC 25010}, \textbf{ISO/IEC/IEEE 29119}.
+
+\subsection{Estrategia de pruebas}
+
+\subsubsection{Enfoque de pruebas}
+
+Se adoptara un enfoque automatizado para el desarrollo de las pruebas, esto implica la generación de un \textbf{pipeline} de integración para válidar el código actual del repositorio y nuevo en contra de los requisitos especificados en el \textbf{ERS}.
+
+\subsubsection{Pruebas a realizar}
+
+Análisis estático del código fuente para detectar fallos de seguridad pre-despliegue, ejecución de colecciones de prueba de \textbf{API} automatizadas.
+
+Distinguimos dos tipos de pruebas aquí:
+
+\textbf{Static Application Security Testing (SAST):} Pruebas estáticas, analizan el código fuente del software sin ejecutar la aplicación.
+
+\textbf{Dynamic Application Security Testing (DAST):} Pruebas dinámicas, consiste en atacar y evaluar la aplicación mientras está ejecutándose en un entorno de pruebas.
+
+\subsubsection{Etapas del proceso de testing}
+
+\paragraph{Planificación y Mapeo normativo}
+Definición de la matriz de cobertura frente al documento \textbf{ERS} y normativas legales vigentes.
+
+\paragraph{Ejecución de pruebas de regresión ante la versión nueva a probar}
+Debido al reciente lanzamiento de la versión 2.0 de la aplicación se contrastara respecto al plan de pruebas anterior y se procedera a darle mantenimiento al set actual, viendo porque fallan cada una, si es por un tema de no cumplimiento de requerimientos o una prueba desactualizada.
+
+\paragraph{Análisis Estático y Calidad de Código}
+Evaluación estática para descartar credenciales expuestas, librerías vulnerables o malas prácticas.
+
+\paragraph{Pruebas de Integración y Seguridad en API}
+Verificación de endpoints protegidos mediante \textbf{JWT}, validación de esquemas de entrada
+y aislamiento de datos médicos.
+
+\paragraph{Pruebas No Funcionales}
+Simulación de concurrencia 20 usuario con JMeter en el pipeline de integración, posterior prueba de carga de usuarios para válidar el aguante del servicio.
+
+\paragraph{Cierre y Auditoría de Evidencias}
+Consolidación de reportes de ejecución, registro de trazabilidad y verificación la auditoría.
+
+\newpage
+
+\subsubsection{Priorización de pruebas (Basada en Riesgo)}
+
+Las pruebas se ejecutan bajo una jerarquía estricta según el impacto legal y operativo.
+
+\begin{itemize}
+    \item \textbf{Prioridad 1 (Crítica - Seguridad y Privacidad):} Prevención de inyecciones SQL/XSS, validación de cifrado (TLS/bcrypt), revocación de JWT y aislamiento estricto de fichas médicas entre pacientes, Insecure Direct Object Reference (IDOR).
+    \item \textbf{Prioridad 2 (Alta - Lógica de Negocio y RBAC):} Control de permisos según perfil y registro inalterable de auditoría.
+    \item \textbf{Prioridad 3 (Media – Rendimiento y Estabilidad):} Soporte de hasta 200 usuarios concurrentes y carga de documentos clínicos ($<$ 5 segundos).
+    \item \textbf{Prioridad 4 (Normal – Usabilidad y Compatibilidad):} Interfaz amigable para adultos mayores y renderizado en navegadores modernos.
+\end{itemize}
+
+\subsubsection{Criterios de entrada y salida}
+
+\paragraph{Criterios de entrada}
+
+\begin{itemize}
+    \item Entorno de QA/Testing desplegado en contenedores Docker, aislado de entorno
+          productivo.
+    \item Base de datos PostgreSQL poblada exclusivamente con datos sintéticos o
+          simulación de pacientes (sin información personal).
+    \item Documento ERS y colección de endpoints aprobados.
+\end{itemize}
+
+\paragraph{Criterios de salida}
+
+\begin{itemize}
+    \item 0 vulnerabilidades de severidad Alta o Crítica según OWASP top 10.
+    \item 95 \% de los casos de prueba de seguridad y privacidad ejecutados y aprobados.
+    \item Trazabilidad completa en auditoría sobre operaciones CRUD sobre antecedentes
+          médicos.
+\end{itemize}
+
+\subsection{Matriz de Riesgos de Calidad y Seguridad}
+
+Esta matriz conecta directamente los requerimientos no funcionales (NFR) y reglas de negocio (RB) con la ley N°19.628 e ISO/IEC 27001, incluyendo la gestión del riesgo técnico de almacenamiento físico del servidor:
+
+\subsubsection{Resumen de Matriz de Riesgos y Pruebas No Funcionales}
+
+\begin{itemize}
+    \item \textbf{[R-01] Bypassing de autorización e inyección IDOR}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Alto $\mid$ GEM-PNF-002 / VIS-PF-001
+              \item \textbf{Acción Preventiva:} Consultar recursos protegidos de usuarios y no se debería tener acceso, devolver HTTP 403 o 404
+          \end{itemize}
+    \item \textbf{[R-02] Inyección de código SQL (SQLi) en buscadores}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Alto $\mid$ AUT-PNF-002
+              \item \textbf{Acción Preventiva:} Prueba DAST inyectando cadenas SQLi y validando consultas preparadas en Express.
+          \end{itemize}
+    \item \textbf{[R-03] Inyección de Scripts en la Web (XSS)}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Alto $\mid$ AUT-PNF-003
+              \item \textbf{Acción Preventiva:} Validar escape automático en React y sanitización de entradas mediante middlewares en Express.
+          \end{itemize}
+    \item \textbf{[R-04] Inaccesibilidad de la interfaz para adultos mayores}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Medio $\mid$ GUS-PNF-003
+              \item \textbf{Acción Preventiva:} Auditoría de usabilidad/accesibilidad mediante navegación por teclado (TAB).
+          \end{itemize}
+    \item \textbf{[R-05] Caída de la API por alta concurrencia de usuarios}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Medio $\mid$ AUT-PNF-001
+              \item \textbf{Acción Preventiva:} Pruebas de carga con JMeter,
+                    simulando niveles de concurrencia del 50\,\%, 75\,\%, 100\,\%,
+                    150\,\% y 200\,\% de los usuarios concurrentes, verificando
+                    un tiempo de respuesta inferior a \(2.0\,\text{s}\), según la ERS.
+          \end{itemize}
+    \item \textbf{[R-06] Escalación no autorizada de privilegios (RBAC)}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Medio $\mid$ GUS-PF-003
+              \item \textbf{Acción Preventiva:} Probar asignación de roles por Administrador y validar
+                    que token JWT devuelva rol correcto.
+          \end{itemize}
+    \item \textbf{[R-07] Pérdida de trazabilidad médica y eliminación física}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Medio $\mid$ GEM-PF-003 / VIS-PF-001
+              \item \textbf{Acción Preventiva:} Validar eliminación lógica (UPDATE state =
+                    'INACTIVO') y disparo sincrónico en \texttt{logs\_auditoria}.
+          \end{itemize}
+    \item \textbf{[R-08] Uso innecesario de almacenamiento por adjuntos}
+          \begin{itemize}
+              \item \textbf{Impacto / Caso:} Bajo $\mid$ GEM-PF-001
+              \item \textbf{Acción Preventiva:} Validar en registro de exámenes que la subida de
+                    adjuntos (PDF/JPG) respete límite de 10 MB.
+          \end{itemize}
+\end{itemize}
+
+\subsection{Clasificación y Técnicas de Diseño de Pruebas}
+
+Para responder a la ejecución de cada paso de prueba de la sección 4, se definen sus
+modalidades y técnicas de diseño estructural.
+
+\subsubsection{Modalidades y Técnicas Definidas}
+
+\paragraph{Modalidades de ejecución}
+\begin{itemize}
+    \item \textbf{Automatizadas:}
+          \begin{itemize}
+              \item \textbf{Pipeline de integración en cada pull request a main}
+                    \begin{itemize}
+                        \item Levanta \textbf{SonarQube} y leer el directorio de Backend y Frontend; \emph{Limitante: No cuenta son servidor propio, siempre se ejecuta como código nuevo.}
+                        \item Ejecuta \textbf{Selenium} junto a \textbf{JUnit} para realizar las pruebas funcionales, contra el código a subir a main.
+                        \item Ejecuta \textbf{Owasp ZAP} como consultor de seguridad, en modalidad de solo reporte, no corta el flujo.
+                        \item Ejecuta \textbf{JMeter} con metricas ligeras para cada pull request a la rama main.
+                        \item Ejecutar \textbf{JMeter} con carga real antes de publicar artefactos
+                    \end{itemize}
+          \end{itemize}
+\end{itemize}
+
+\paragraph{Técnicas de Diseño Estructural}
+\begin{itemize}
+    \item \textbf{Caja negra:} Evaluación de entradas y salidas sin inspeccionar el código interno.
+    \item \textbf{Caja blanca:} Inspección de código, consultas SQL y cobertura de sentencias.
+    \item \textbf{Caja gris:} Combinación de conocimiento de arquitectura con interacción externa.
+\end{itemize}
+
+\newpage
+
+\subsection{Tipos de Pruebas Realizados}
+
+\subsubsection{Tipos de Pruebas, Propósitos y Normativa Asociada}
+
+\begin{itemize}
+    \item \textbf{Pruebas de Seguridad y Privacidad}
+          \begin{itemize}
+              \item \textbf{Propósito y Justificación Técnica:} Verificar la protección de la API contra ciberataques (SQLi, XSS, IDOR), validar cifrado TLS 1.2+ / bcrypt y la expiración/revocación inmediata de tokens JWT.
+              \item \textbf{Estándar / Normativa Asociada:} Ley N° 19.628 $\mid$ ISO/IEC 27001 $\mid$ OWASP Top 10
+          \end{itemize}
+    \item \textbf{Pruebas Funcionales (Lógica Clínica)}
+          \begin{itemize}
+              \item \textbf{Propósito y Justificación Técnica:} Validar que la gestión de pacientes, registro de exámenes, adjuntos de documentos y permisos RBAC operen según las reglas de negocio.
+              \item \textbf{Estándar / Normativa Asociada:} ERS (RF-2, RF-3, RF-4) $\mid$ ISO/IEC 25010
+          \end{itemize}
+    \item \textbf{Pruebas de Integración}
+          \begin{itemize}
+              \item \textbf{Propósito y Justificación Técnica:} Asegurar la comunicación fluida y segura entre la SPA en React (Frontend), la API RESTful en Express (Backend) y PostgreSQL.
+              \item \textbf{Estándar / Normativa Asociada:} IEEE 730
+          \end{itemize}
+    \item \textbf{Pruebas de Rendimiento y Carga}
+          \begin{itemize}
+              \item \textbf{Propósito y Justificación Técnica:} Evaluar el comportamiento del backend bajo estrés simulando 200 usuarios concurrentes enviando solicitudes o subiendo archivos pesados (hasta 10 MB).
+              \item \textbf{Estándar / Normativa Asociada:} ISO/IEC 25010 (Eficiencia)
+          \end{itemize}
+    \item \textbf{Pruebas de Usabilidad y Accesibilidad}
+          \begin{itemize}
+              \item \textbf{Propósito y Justificación Técnica:} Garantizar que la interfaz posea tipografía clara, suficiente contraste y navegación limpia mediante teclado para adultos mayores.
+              \item \textbf{Estándar / Normativa Asociada:} WCAG 2.1 AA $\mid$ NFR-USAB-1
+          \end{itemize}
+
+
+    \item \textbf{Pruebas de Regresión}
+          \begin{itemize}
+              \item \textbf{Propósito y Justificación Técnica:} Verificar que las modificaciones y nuevas funcionalidades incorporadas en la versión 2.0 no afecten el funcionamiento de las funcionalidades existentes en la versión 1.1, mediante la reejecución de los casos de prueba previamente establecidos.
+              \item \textbf{Estándar / Normativa Asociada:} ERS v1.1 y v2.0 $\mid$ ISO/IEC 25010 (Fiabilidad y mantenibilidad).
+          \end{itemize}
+\end{itemize}
+
+\subsection{Criterios de Aceptación Transversales}
+
+Para considerar aprobado cualquier caso de prueba en Cuidarte+, se deben cumplir
+transversalmente los siguientes criterios:
+
+\begin{enumerate}
+    \item \textbf{Aislamiento de privacidad (RB-1):} Un paciente solo puede visualizar y descargar
+          sus propios exámenes. Cualquier intento de acceder a recursos de otros
+          pacientes debe retornar HTTP 403 o 404.
+    \item \textbf{Protección Criptográfica:} Ninguna contraseña debe almacenarse en texto plano
+          en PostGreSQL; todas deben utilizar bcrypt. Toda comunicación debe forzar
+          HTTPS/TLS.
+    \item \textbf{Trazabilidad de Auditoria (RF-5.1):} Cada acción de creación, modificación o
+          eliminación de datos médicos debe generar de forma transparente un registro en
+          la tabla auditoria.
+    \item \textbf{Tiempos de respuesta (NFR-PERF-1):} Peticiones CRUD simples deben
+          responder en menos de 300 ms. Operaciones de subida de archivos (de hasta 10
+          MB) no deben superar 5 segundos.
+    \item \textbf{Manejo seguro de errores:} Los mensajes devueltos al usuario ante fallos deben
+          ser genéricos, evitando exponer stack traces o estructuras de consultas SQL.
+\end{enumerate}
+
+\subsection{Herramientas, Recursos y Entorno de Pruebas}
+
+\subsubsection{Recursos Humanos}
+
+\begin{itemize}
+    \item \textbf{Auditor de seguridad:} Coordina la estrategia, ejecuta análisis estático (SAST) y
+          verifica el cumplimiento de la ley 19.628 e ISO 27001.
+    \item \textbf{Tester funcional:} Diseña y ejecuta pruebas de API, pruebas de carga y pruebas
+          de usabilidad.
+    \item \textbf{Ingeniero DevOps/QA:} Gestiona el entorno de QA aislado en Docker y
+          aprovisionamiento de datos sintéticos.
+\end{itemize}
+
+\subsubsection{Recursos Técnicos y Herramientas}
+
+\begin{itemize}
+    \item \textbf{Github Actions}
+          \begin{itemize}
+              \item \textbf{Categoría:} Integración Continua (CI) / Automatización de Pruebas
+              \item \textbf{Fundamento y Utilidad en Cuidarte+:} Automatización del flujo de trabajo,
+                    permite gestionar el Pipeline CI, además de publicar los artefactos
+                    correctamente desplegados
+          \end{itemize}
+    \item \textbf{OWASP ZAP}
+          \begin{itemize}
+              \item \textbf{Categoría:} Seguridad Aplicada (DAST)
+              \item \textbf{Fundamento y Utilidad en Cuidarte+:} Ejecución de análisis dinámicos de
+                    vulnerabilidades web para detectar inyecciones SQL, fallas de XSS y
+                    brechas de control de acceso en la API.
+              \item \textbf{Estándar / Normativa Asociada:} OWASP Top 10 $\mid$ NFR-SEG-5
+          \end{itemize}
+    \item \textbf{Apache JMeter}
+          \begin{itemize}
+              \item \textbf{Categoría:} Pruebas de Rendimiento, Carga y Estrés.
+              \item \textbf{Fundamento y Utilidad en Cuidarte+:} Simulación de escenarios de
+                    concurrencia de hasta 200 usuarios simultáneos sobre los servicios del
+                    backend, permitiendo evaluar tiempos de respuesta, rendimiento y
+                    estabilidad del sistema ante distintos niveles de demanda, especialmente
+                    en condiciones de alta concurrencia.
+              \item \textbf{Estándar / Normativa Asociada:} NFR-PERF-3 $\mid$ NFR-DIS-1 $\mid$ ISO/IEC 25010.
+          \end{itemize}
+    \item \textbf{Docker / Docker Compose}
+          \begin{itemize}
+              \item \textbf{Categoría:} Contenedorización e Infraestructura
+              \item \textbf{Fundamento y Utilidad en Cuidarte+:} Despliegue estandarizado y aislado
+                    de los servicios (Backend Express, Base de Datos PostgreSQL) para
+                    asegurar la portabilidad y paridad entre el entorno de desarrollo y
+                    producción.
+              \item \textbf{Estándar / Normativa Asociada:} ISO/IEC 25010 (Portabilidad) $\mid$ NFR-DIS-1
+          \end{itemize}
+    \item \textbf{JUnit 5}
+          \begin{itemize}
+              \item \textbf{Categoría:} Pruebas unitarias y de integración
+              \item \textbf{Fundamento y Utilidad en Cuidarte+:} Automatización de pruebas
+                    unitarias y de integración, permite registrar errores en reglas de negocio,
+                    lógica y comportamientos esperados.
+              \item \textbf{Estándar / Normativa Asociada:} IEEE 730 $\mid$ ISO/IEC 25010.
+          \end{itemize}
+    \item \textbf{Selenium WebDriver}
+          \begin{itemize}
+              \item \textbf{Categoría:} Pruebas Funcionales de Interfaz (E2E)
+              \item \textbf{Fundamento y Utilidad en Cuidarte+:} Automatización de pruebas
+                    funcionales de extremo a extremo mediante la simulación de interacciones
+                    reales de usuarios en la aplicación web. Permite validar flujos críticos,
+                    formularios, navegación, gestión de usuarios y controles de acceso,
+                    verificando el funcionamiento integrado del sistema desde la interfaz.
+              \item \textbf{Estándar / Normativa Asociada:} IEEE 730 $\mid$ ISO/IEC 25010.
+          \end{itemize}
+\end{itemize}
+
+\newpage
+
+\subsubsection{Entorno de Pruebas}
+
+\begin{itemize}
+    \item \textbf{Ambiente QA:} Servidor dedicado independiente del entorno de producción.
+    \item \textbf{Plataforma de Ejecución CI:} GitHub Actions utilizando runners \texttt{ubuntu-latest}
+          para la ejecución automatizada de pruebas.
+    \item \textbf{Navegadores Soportados:} Firefox en ubuntu.
+    \item \textbf{Datos de prueba:} Datos 100\% simulados y anonimizados respetando principios
+          éticos de manejo de información clínica.
+\end{itemize}

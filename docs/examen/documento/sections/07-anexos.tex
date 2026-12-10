@@ -1,0 +1,120 @@
+\section{Anexos}
+
+\subsection{Anexo A: Matriz de riegos Detallada y Cobertura Normativa}
+
+\subsubsection{ID Riesgo: R-01}
+\begin{itemize}
+    \item \textbf{Riesgo Identificado:} Bypassing de autorización e inyección IDOR. Un paciente
+          descarga o visualiza fichas médicas de otros usuarios manipulando el ID en la
+          URL REST.
+    \item \textbf{Impacto:} Alto
+    \item \textbf{Caso Asociado:} GEM-PNF-002 / VIS-PF-001
+    \item \textbf{Acción Preventiva (Enfoque en el Plan):} Consultar recursos específicos de
+          usuarios sin ser el dueño, el sistema debería devolver HTTP 403 o 404.
+    \item \textbf{Técnica / Herramienta:} Prueba no funcional de autorización REST / Postman +
+          JWT.
+    \item \textbf{Requerimiento / Norma Asociada:} NFR-SEG-4 $\mid$ Ley N° 19.628 $\mid$ ISO/IEC 27001
+\end{itemize}
+
+\subsubsection{ID Riesgo: R-02}
+\begin{itemize}
+    \item \textbf{Riesgo Identificado:} Inyección de código SQL (SQLi) en buscadores. Un
+          atacante manipula los parámetros de búsqueda para volcar registros de
+          PostgreSQL.
+    \item \textbf{Impacto:} Alto
+    \item \textbf{Caso Asociado:} AUT-PNF-002
+    \item \textbf{Acción Preventiva (Enfoque en el Plan):} Ejecutar prueba DAST inyectando
+          cadenas SQLi y validando el uso exclusivo de consultas preparadas en Express.
+    \item \textbf{Técnica / Herramienta:} DAST (Dynamic Application Security Testing) / OWASP
+          ZAP.
+    \item \textbf{Requerimiento / Norma Asociada:} NFR-SEG-5 $\mid$ OWASP Top 10
+\end{itemize}
+
+\subsubsection{ID Riesgo: R-03}
+\begin{itemize}
+    \item \textbf{Riesgo Identificado:} Inyección de Scripts en la Web (XSS). Ingreso de scripts
+          maliciosos en campos clínicos que se ejecutan en navegadores de otros usuarios.
+    \item \textbf{Impacto:} Alto
+    \item \textbf{Caso Asociado:} AUT-PNF-003
+    \item \textbf{Acción Preventiva (Enfoque en el Plan):} Validar que React escape
+          automáticamente los textos y que Express sanitice las entradas mediante
+          middlewares.
+    \item \textbf{Técnica / Herramienta:} Sanitización de inputs y auto-escaping frontend.
+    \item \textbf{Requerimiento / Norma Asociada:} NFR-SEG-5 $\mid$ OWASP Top 10
+\end{itemize}
+
+\subsubsection{ID Riesgo: R-04}
+\begin{itemize}
+    \item \textbf{Riesgo Identificado:} Inaccesibilidad de la interfaz para adultos mayores. Bloqueo
+          de uso en la SPA por fuentes pequeñas, bajo contraste o falta de soporte de lector
+          de pantalla.
+    \item \textbf{Impacto:} Medio
+    \item \textbf{Caso Asociado:} GUS-PNF-003
+    \item \textbf{Acción Preventiva (Enfoque en el Plan):} Auditoría de usabilidad y accesibilidad
+          técnica mediante navegación por teclado (TAB).
+    \item \textbf{Técnica / Herramienta:} Pruebas de accesibilidad web / NVDA Screen Reader.
+    \item \textbf{Requerimiento / Norma Asociada:} NFR-USAB-1 $\mid$ WCAG 2.1 AA
+\end{itemize}
+
+\subsubsection{ID Riesgo: R-05}
+\begin{itemize}
+    \item \textbf{Riesgo Identificado:} Caída de la API por alta concurrencia de usuarios. El
+          servidor colapsa ante la conexión simultánea de médicos y pacientes en horario
+          punta.
+    \item \textbf{Impacto:} Medio
+    \item \textbf{Caso Asociado:} AUT-PNF-001
+    \item \textbf{Acción Preventiva (Enfoque en el Plan):} Ejecutar pruebas de carga simulando
+          200 usuarios concurrentes ($<$ 2.0s).
+    \item \textbf{Técnica / Herramienta:} Pruebas de rendimiento y estrés / Autocannon / Postman
+          Runner.
+    \item \textbf{Requerimiento / Norma Asociada:} NFR-PERF-3 $\mid$ NFR-DIS-1
+\end{itemize}
+
+\subsubsection{ID Riesgo: R-06}
+\begin{itemize}
+    \item \textbf{Riesgo Identificado:} Escalación no autorizada de privilegios (RBAC). Un usuario
+          no administrativo logra modificar roles o acceder a funciones de administración.
+    \item \textbf{Impacto:} Medio
+    \item \textbf{Caso Asociado:} GUS-PF-003
+    \item \textbf{Acción Preventiva (Enfoque en el Plan):} Probar la asignación de roles por
+          Administrador y verificar que el token JWT devuelva el rol correcto
+          (\texttt{role: "medico"}).
+    \item \textbf{Técnica / Herramienta:} Verificación de Claims en JWT y control de acceso
+          RBAC.
+    \item \textbf{Requerimiento / Norma Asociada:} RF-2.6 $\mid$ RB-2
+\end{itemize}
+
+\subsubsection{ID Riesgo: R-07}
+\begin{itemize}
+    \item \textbf{Riesgo Identificado:} Pérdida de trazabilidad médica y eliminación física. Un
+          examen es borrado físicamente de la base de datos o se modifica sin dejar registro
+          de auditoría.
+    \item \textbf{Impacto:} Medio
+    \item \textbf{Caso Asociado:} GEM-PF-003 / VIS-PF-001
+    \item \textbf{Acción Preventiva (Enfoque en el Plan):} Validar la eliminación lógica (UPDATE
+          state = 'INACTIVO') y el disparo sincrónico de registros en \texttt{logs\_auditoria}.
+    \item \textbf{Técnica / Herramienta:} Soft Delete y Triggers/Middlewares de auditoría.
+    \item \textbf{Requerimiento / Norma Asociada:} RF-3.3 $\mid$ RF-5.1
+\end{itemize}
+
+\subsubsection{ID Riesgo: R-08}
+\begin{itemize}
+    \item \textbf{Riesgo Identificado:} Uso innecesario de almacenamiento por adjuntos. Carga de
+          archivos adjuntos que superan los límites permitidos por archivo.
+    \item \textbf{Impacto:} Bajo
+    \item \textbf{Caso Asociado:} GEM-PF-001
+    \item \textbf{Acción Preventiva (Enfoque en el Plan):} Validar en el flujo de registro de
+          exámenes que la subida de adjuntos (PDF/JPG) respete el tamaño máximo
+          configurado (10 MB).
+    \item \textbf{Técnica / Herramienta:} Validación de payload/Multer middleware.
+    \item \textbf{Requerimiento / Norma Asociada:} RF-4.3 $\mid$ NFR-PERF-3
+\end{itemize}
+
+\subsection{Anexo B: Diagrama de flujo proyecto Cuidarte+}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.82\textheight,keepaspectratio]{assets/fig-cuidarte-flujo.png}
+    \caption{Diagrama de flujo proyecto Cuidarte+}
+    \label{fig:cuidarte-flujo}
+\end{figure}

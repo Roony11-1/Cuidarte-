@@ -1,0 +1,189 @@
+% =============================================================================
+% Cuidarte+ — Informe de seguridad y calidad de software
+% Conversión a LaTeX del documento EP1_ISY1102_Estudiante_Formato_Informe-1.pdf
+% Compilar con XeLaTeX (recomendado) o LuaLaTeX:
+%   latexmk -xelatex informe.tex
+% Salida y auxiliares: build/   ·   latexmkrc configura el directorio.
+% Estructura: informe.tex (orquestador) + sections/ + assets/
+% =============================================================================
+
+\documentclass[11pt,spanish,oneside]{article}
+
+% ------------------------------- Paquetes -------------------------------------
+\usepackage{babel}
+\usepackage{fontspec}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{ragged2e}
+\usepackage{seqsplit}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{hyperref}
+
+% ------------------------------- Tipografía -----------------------------------
+\IfFontExistsTF{Arial}
+    {\setmainfont{Arial}\setsansfont{Arial}}
+    {\IfFontExistsTF{Liberation Sans}
+        {\setmainfont{Liberation Sans}\setsansfont{Liberation Sans}}
+        {\setmainfont{Latin Modern Roman}\setsansfont{Latin Modern Sans}}}
+\renewcommand{\familydefault}{\sfdefault}
+\renewcommand{\ttdefault}{lmtt}
+
+% ------------------------------- Página ---------------------------------------
+% El original usa papel US Legal; se conserva el tamaño de página.
+\geometry{
+    legalpaper,
+    margin=2.35cm,
+    top=2.45cm,
+    bottom=2.25cm,
+    headheight=1.35cm,
+    headsep=0.45cm,
+    footskip=1.0cm
+}
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\setlength{\columnsep}{1.2cm}
+\sloppy
+
+\definecolor{duocBlue}{HTML}{002B45}
+\definecolor{duocOrange}{HTML}{F7B024}
+\definecolor{softGray}{HTML}{5F6B72}
+
+% ------------------------------- Encabezados ----------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\includegraphics[height=0.82cm,keepaspectratio]{assets/logo-duoc-header.png}}
+\fancyhead[C]{\small\sffamily\textbf{INFORME DE SEGURIDAD Y CALIDAD DE SOFTWARE}}
+\fancyfoot[L]{\small\sffamily\thepage}
+\fancyfoot[R]{\small\sffamily Cuidarte+}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.25pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{duocBlue}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{softGray}\leaders\hrule height \footrulewidth\hfill}}
+
+\fancypagestyle{plain}{%
+    \fancyhf{}%
+    \fancyhead[L]{\includegraphics[height=0.82cm,keepaspectratio]{assets/logo-duoc-header.png}}%
+    \fancyhead[C]{\small\sffamily\textbf{INFORME DE SEGURIDAD Y CALIDAD DE SOFTWARE}}%
+    \fancyfoot[L]{\small\sffamily\thepage}%
+    \fancyfoot[R]{\small\sffamily Cuidarte+}%
+    \renewcommand{\headrulewidth}{0.4pt}%
+    \renewcommand{\footrulewidth}{0.25pt}%
+}
+
+% ------------------------------- Títulos --------------------------------------
+\titleformat{\section}
+    {\sffamily\bfseries\color{duocBlue}\fontsize{14}{17}\selectfont}
+    {\thesection}{0.65em}{}
+\titleformat{\subsection}
+    {\sffamily\bfseries\color{duocBlue}\fontsize{12.5}{15}\selectfont}
+    {\thesubsection}{0.55em}{}
+\titleformat{\subsubsection}
+    {\sffamily\bfseries\color{duocBlue}\normalsize}
+    {\thesubsubsection}{0.5em}{}
+\titleformat{\paragraph}
+    {\sffamily\bfseries\normalsize}
+    {\theparagraph}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.15em}{0.55em}
+\titlespacing*{\subsection}{0pt}{0.95em}{0.4em}
+\titlespacing*{\subsubsection}{0pt}{0.75em}{0.3em}
+\titlespacing*{\paragraph}{0pt}{0.65em}{0.25em}
+
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+\AtBeginDocument{\renewcommand{\contentsname}{Tabla de contenido}}
+\addto\captionsspanish{\renewcommand{\contentsname}{Tabla de contenido}}
+
+% ------------------------------- Tablas ---------------------------------------
+\newcolumntype{P}[1]{>{\RaggedRight\arraybackslash\hspace{0pt}}p{#1}}
+\newcolumntype{C}[1]{>{\Centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{Z}{>{\RaggedRight\arraybackslash}X}
+
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{4.2pt}
+\setlength{\LTpre}{0.5em}
+\setlength{\LTpost}{0.5em}
+
+\newcommand{\fieldrow}[2]{%
+    \textbf{#1} & #2 \\ \midrule
+}
+\newenvironment{fieldtable}{%
+    \small
+    \begin{longtable}{@{}P{0.27\textwidth}P{0.68\textwidth}@{}}%
+    \toprule
+}{%
+    \bottomrule
+    \end{longtable}%
+}
+
+\newcommand{\tightlist}{%
+    \setlength{\itemsep}{0.15em}\setlength{\parskip}{0pt}\setlength{\topsep}{0.2em}%
+}
+\setlist[itemize]{leftmargin=1.35em,itemsep=0.18em,topsep=0.25em,parsep=0.1em}
+\setlist[enumerate]{leftmargin=1.55em,itemsep=0.18em,topsep=0.25em,parsep=0.1em}
+\newcommand{\cellsteps}[1]{%
+    \begin{enumerate}[nosep,leftmargin=*]#1\end{enumerate}\arraybackslash
+}
+
+\captionsetup{font=small,labelfont=bf,skip=0.45em}
+\graphicspath{{assets/}{./}}
+
+% ------------------------------- Hyperref -------------------------------------
+\hypersetup{
+    unicode=true,
+    bookmarksnumbered=true,
+    colorlinks=true,
+    linkcolor=duocBlue,
+    urlcolor=duocBlue,
+    citecolor=duocBlue,
+    pdfborder={0 0 0},
+    pdftitle={Informe de seguridad y calidad de software — Cuidarte+},
+    pdfsubject={ISY1102 · Seguridad y calidad en el desarrollo de software · Sección 02},
+    pdfkeywords={Cuidarte+, Duoc UC, ISY1102, seguridad, calidad, pruebas, LaTeX},
+    pdfauthor={Sebastián Alberto Ferrando Ríos; Braulio Wladimir Levio Arriola; Benjamín Antonio Ojeda Espinoza; Ricardo Javier Sánchez Sandoval; Génesis Nazaret Valdebenito Quintupil}
+}
+
+% =============================================================================
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\input{sections/00-portada}
+
+\clearpage
+
+\hypersetup{pageanchor=true}
+\setcounter{page}{2}
+\tableofcontents
+
+\clearpage
+
+\input{sections/01-introduccion}
+
+\input{sections/02-criterios-calidad}
+
+\input{sections/03-plan-pruebas}
+
+\input{sections/04-diseno-casos-prueba}
+
+\input{sections/05-ejecucion-pruebas-automatizadas}
+
+\input{sections/06-plan-mantenimiento}
+
+\input{sections/07-anexos}
+
+\end{document}
