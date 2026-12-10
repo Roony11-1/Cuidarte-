@@ -168,7 +168,7 @@ jobs:
       LOOPS: ${{ inputs.loops || 10 }}
       RAMP_UP_SECONDS: ${{ inputs.ramp_up_seconds || 60 }}
       MAX_P95_MS: ${{ inputs.max_p95_ms || 300 }}
-      PROFILE_TIMEOUT_SECONDS: ${{ (inputs.profile_timeout_minutes || 15) * 60 }}
+      PROFILE_TIMEOUT_MINUTES: ${{ inputs.profile_timeout_minutes || 15 }}
       JOB_TIMEOUT_MINUTES: ${{ inputs.job_timeout_minutes || 90 }}
 
       JMETER_CPUS: ${{ inputs.jmeter_cpus || 2 }}
@@ -274,7 +274,7 @@ jobs:
             STARTED_EPOCH=$SECONDS
 
             set +e
-            timeout "${PROFILE_TIMEOUT_SECONDS}s" docker run --rm \
+            timeout "$(( PROFILE_TIMEOUT_MINUTES * 60 ))s" docker run --rm \
               --name "$JMETER_CONTAINER" \
               --network cuidarteplus-network \
               --cpus="$JMETER_CPUS" \
