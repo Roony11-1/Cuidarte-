@@ -1,6 +1,6 @@
 \section{Anexos}
 
-\subsection{Anexo A: Matriz de riegos Detallada y Cobertura Normativa}
+\subsection{Anexo A: Matriz de riesgos Detallada y Cobertura Normativa}
 
 \subsubsection{ID Riesgo: R-01}
 \begin{itemize}
@@ -13,7 +13,7 @@
           usuarios sin ser el dueño, el sistema debería devolver HTTP 403 o 404.
     \item \textbf{Técnica / Herramienta:} Prueba no funcional de autorización REST / Postman +
           JWT.
-    \item \textbf{Requerimiento / Norma Asociada:} NFR-SEG-4 $\mid$ Ley N° 19.628 $\mid$ ISO/IEC 27001
+    \item \textbf{Requerimiento / Norma Asociada:} NFR-SEG-4 $\mid$ Ley N.\textsuperscript{o} 19.628 $\mid$ ISO/IEC 27001
 \end{itemize}
 
 \subsubsection{ID Riesgo: R-02}
@@ -75,7 +75,7 @@
     \item \textbf{Riesgo Identificado:} Escalación no autorizada de privilegios (RBAC). Un usuario
           no administrativo logra modificar roles o acceder a funciones de administración.
     \item \textbf{Impacto:} Medio
-    \item \textbf{Caso Asociado:} GUS-PF-003
+    \item \textbf{Caso Asociado:} GUS-PF-003 / GUS-PF-004
     \item \textbf{Acción Preventiva (Enfoque en el Plan):} Probar la asignación de roles por
           Administrador y verificar que el token JWT devuelva el rol correcto
           (\texttt{role: "medico"}).
@@ -99,13 +99,13 @@
 
 \subsubsection{ID Riesgo: R-08}
 \begin{itemize}
-    \item \textbf{Riesgo Identificado:} Uso innecesario de almacenamiento por adjuntos. Carga de
-          archivos adjuntos que superan los límites permitidos por archivo.
+    \item \textbf{Riesgo Identificado:} Carga de formatos no permitidos o exceso de almacenamiento por adjuntos. Subida de
+          archivos distintos de PDF o que superan los límites permitidos por examen.
     \item \textbf{Impacto:} Bajo
-    \item \textbf{Caso Asociado:} GEM-PF-001
+    \item \textbf{Caso Asociado:} GEM-PF-001 / GEM-PF-004
     \item \textbf{Acción Preventiva (Enfoque en el Plan):} Validar en el flujo de registro de
-          exámenes que la subida de adjuntos (PDF/JPG) respete el tamaño máximo
-          configurado (10 MB).
+          exámenes que la subida de adjuntos acepte exclusivamente formato PDF, respetando
+          el máximo de 10 documentos por examen y 10 MB por archivo.
     \item \textbf{Técnica / Herramienta:} Validación de payload/Multer middleware.
     \item \textbf{Requerimiento / Norma Asociada:} RF-4.3 $\mid$ NFR-PERF-3
 \end{itemize}
