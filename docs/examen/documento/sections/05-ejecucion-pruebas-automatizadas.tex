@@ -1,0 +1,485 @@
+\section{Ejecución de pruebas automatizadas}
+
+La ejecución de las pruebas descritas anteriormente se realizó dentro de un pipeline diseñado dentro de Github Actions, que integra, SonarQube, Selenium WebDriver con JUnit, Owasp ZAP y Apache JMeter. Además, hay que mencionar que para efectos de esta evaluación que pide imágenes Docker publicadas, por lo que las pruebas de JUnit marcadas como Disabled fallan al procesar, pero al requerir las imágenes publicadas estás se desactivaron.
+
+\subsection{Resumen de ejecución automatizada}
+
+El pipeline ejecutó un total de 11 casos de prueba distribuidos según la matriz de trazabilidad y en distintas herramientas, además de ejecutar un analisis estatico con SonarQube y un analisis pasivo con Owasp ZAP.
+
+Los resultados por cada paso del pipeline son los siguientes:
+
+\subsubsection{Ejecución pasiva Owasp ZAP}
+
+Comparando los resultados de ejecución de esta herramienta entre la primera versión y esta iteración tenemos los siguientes contrastes:
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.55\textwidth,height=0.55\textheight,keepaspectratio]{assets/fig-owasp-zap.png}
+    \caption{Alertas detectadas por OWASP ZAP}
+    \label{fig:owasp-zap}
+\end{figure}
+
+El gráfico es exactamente igual para ambos casos, siendo que no se han corregido las cabeceras de seguridad faltantes.
+
+Las alertas detectadas permiten identificar oportunidades de mejorar en la configuración de seguridad del servidor web, pero no son vulnerabilidades de gran nivel asociadas a la aplicación, consta decir que este análisis automatizado de seguridad no constituye una certificación de ausencia de vulnerabilidades.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth,height=0.38\textheight,keepaspectratio]{assets/fig-sonarqube-backend-frontend-1.png}
+    \caption{Alertas detectadas por Owasp ZAP}
+    \label{fig:sonarqube-1}
+\end{figure}
+
+\newpage
+
+\subsubsection{Ejecución análisis Backend y Frontend por SonarQube}
+
+Cabe destacar que el análisis estático ejecutado por sonar ocurre sin persistencia de los
+datos, por lo que siempre se toma como una primera ejecución. Pero aun asi vemos que
+tenemos casos críticos en el desarrollo.
+
+\paragraph{Para el caso del Backend tenemos las siguientes métricas}
+
+\begin{center}
+    \small
+    \begin{tabularx}{0.9\textwidth}{@{}Y C{0.16\textwidth} C{0.16\textwidth}@{}}
+        \toprule
+        \textbf{Métrica}         & \textbf{Antes (v1.1)} & \textbf{Después (v2.0)} \\
+        \midrule
+        Bugs                     & 0                     & 0                       \\
+        Vulnerabilities          & 0                     & 0                       \\
+        Code smells              & 16                    & 15                      \\
+        Coverage                 & 0.0\%                 & 0.0\%                   \\
+        Duplicated lines density & 27.1\%                & 26.9\%                  \\
+        \bottomrule
+    \end{tabularx}
+\end{center}
+
+\paragraph{Para el caso del Frontend tenemos las siguientes métricas}
+
+\begin{center}
+    \small
+    \begin{tabularx}{0.9\textwidth}{@{}Y C{0.16\textwidth} C{0.16\textwidth}@{}}
+        \toprule
+        \textbf{Métrica}         & \textbf{Antes (v1.1)} & \textbf{Después (v2.0)} \\
+        \midrule
+        Bugs                     & 1                     & 1                       \\
+        Vulnerabilities          & 0                     & 0                       \\
+        Code smells              & 56                    & 68                      \\
+        Coverage                 & 0.0\%                 & 0.0\%                   \\
+        Duplicated lines density & 27.1\%                & 7.5\%                   \\
+        \bottomrule
+    \end{tabularx}
+\end{center}
+
+Donde los issues de severidad critica para cada servicio son
+
+\begin{center}
+    \scriptsize
+    \begin{longtable}{@{}P{0.12\textwidth}P{0.38\textwidth}P{0.08\textwidth}P{0.36\textwidth}@{}}
+        \toprule
+        \textbf{Severidad} & \textbf{Archivo}                                                                     & \textbf{Linea} & \textbf{Mensaje} \\
+        \midrule
+        \endfirsthead
+
+        \toprule
+        \textbf{Severity}  & \textbf{File}                                                                        & \textbf{Line}  & \textbf{Message} \\
+        \midrule
+        \endhead
+
+        \midrule
+        \multicolumn{4}{r}{\small Continúa en la siguiente página}                                                                                    \\
+        \endfoot
+
+        \bottomrule
+        \endlastfoot
+
+        CRITICAL           & \texttt{FRONTEND/src/pages/examenes/ExamenForm.jsx}                                  & 48
+                           & Refactor this function to reduce its Cognitive Complexity from 33 to the 15 allowed.                                     \\
+
+        CRITICAL           & \texttt{FRONTEND/src/pages/examenes/ExamenesTabList.jsx}                             & 57
+                           & Refactor this function to reduce its Cognitive Complexity from 24 to the 15 allowed.                                     \\
+
+        CRITICAL           & \texttt{FRONTEND/src/pages/pacientes/PacientesList.jsx}                              & 29
+                           & Refactor this function to reduce its Cognitive Complexity from 24 to the 15 allowed.                                     \\
+
+        CRITICAL           & \texttt{FRONTEND/src/pages/pacientes/PacienteForm.jsx}                               & 21
+                           & Refactor this function to reduce its Cognitive Complexity from 22 to the 15 allowed.                                     \\
+
+        CRITICAL           & \texttt{FRONTEND/src/pages/usuarios/UsuarioForm.jsx}                                 & 173
+                           & Refactor this function to reduce its Cognitive Complexity from 39 to the 15 allowed.                                     \\
+
+        CRITICAL           & \texttt{BACKEND/src/routes/auth.js}                                                  & 71
+                           & Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.                                     \\
+
+        CRITICAL           & \texttt{BACKEND/src/routes/pacientes.js}                                             & 47
+                           & Refactor this function to reduce its Cognitive Complexity from 22 to the 15 allowed.                                     \\
+
+        CRITICAL           & \texttt{BACKEND/src/routes/pacientes.js}                                             & 283
+                           & Refactor this function to reduce its Cognitive Complexity from 21 to the 15 allowed.                                     \\
+
+        CRITICAL           & \texttt{BACKEND/src/routes/users.js}                                                 & 313
+                           & Refactor this function to reduce its Cognitive Complexity from 27 to the 15 allowed.                                     \\
+
+        CRITICAL           & \texttt{BACKEND/src/routes/users.js}                                                 & 467
+                           & Refactor this function to reduce its Cognitive Complexity from 24 to the 15 allowed.                                     \\
+    \end{longtable}
+\end{center}
+
+Siendo solo problemas de mantenibilidad de código a futuro. viendo que se arreglo el problema de duplicidad en el mismo, quizás agregando unos cuantos problemas de diseño.
+
+\newpage
+
+\subsubsection{Ejecución de pruebas con Selenium WebDriver y JUnit}
+
+\paragraph{Gráfico de casos de prueba probados}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.88\textwidth,height=0.46\textheight,keepaspectratio]{assets/fig-selenium-junit.png}
+    \caption{Gráfico de casos de prueba probados}
+    \label{fig:selenium-junit}
+\end{figure}
+
+Tenemos que para la versión 2.0 para cubrir los nuevos requerimientos de seguridad y nuevos flujos se añadieron nuevos tests y se mantuvieron la mayoria dentro de los que se agregaron al caso de prueba relacionado tenemos:
+
+\begin{center}
+    \scriptsize
+    {\scriptsize
+        \begin{longtable}{@{}P{0.14\textwidth}P{0.38\textwidth}P{0.14\textwidth}P{0.22\textwidth}@{}}
+            \toprule
+            \textbf{Caso de Prueba} & \textbf{Descripción}                                                                                                                                                                                                                                           & \textbf{Estado v1.1} & \textbf{Estado v2.0} \\
+            \midrule
+            \endfirsthead
+
+            \toprule
+            \textbf{Caso de Prueba} & \textbf{Descripción}                                                                                                                                                                                                                                           & \textbf{Estado v1.1} & \textbf{Estado v2.0} \\
+            \midrule
+            \endhead
+
+            \bottomrule
+            \endlastfoot
+
+            AUT-PF-001              & Validación del hashing de contraseñas mediante bcrypt, verificando que las credenciales se almacenen como hashes y no en texto plano.                                                                                                                          & Fallido              & Fallido              \\
+
+            AUT-PNF-001             & Verificación del rendimiento de los listados principales (GET /examenes y GET /pacientes): se espera menos de 300 ms en CRUD simple y menos de 2 s con 200 usuarios concurrentes.                                                                              & Fallido              & Fallido              \\
+
+            AUT-PNF-002             & Envío de seis payloads de inyección SQL a POST /autenticacion/login y a GET /pacientes/buscar/rut/:rut: se espera HTTP 401/404 con mensajes genéricos, sin errores SQL filtrados y con la tabla \texttt{pacientes} intacta (20 registros).                     & Pasó                 & Pasó                 \\
+
+            AUT-PNF-003             & Envío de payloads XSS almacenado (\texttt{<script>alert(1)</script>} en alergias y \texttt{<img src=x onerror=alert(1)>} en observaciones médicas): se espera rechazo o saneamiento en backend, y renderizado como texto literal sin ejecución en el frontend. & Fallido              & Fallido              \\
+
+            GEM-PF-001              & Registro de nuevo examen médico con adjuntos: 1 PDF válido, 10 PDF (límite v2.0), rechazo del undécimo archivo, rechazo de imágenes y rechazo de PDF de 11 MB (INC-DIN-02).                                                                                    & Fallido              & Fallido              \\
+
+            GEM-PF-003              & Eliminación lógica de exámenes: el examen y sus documentos deben conservarse con estado inactivo y quedar ocultos en el listado, en lugar del borrado físico en cascada actual (INC-DIN-03).                                                                   & Fallido              & Fallido              \\
+
+            GEM-PF-004              & Listado de exámenes muestra la columna ``Documentos'' e indica ``Sin documentos'' cuando el examen no tiene adjuntos (v2.0).                                                                                                                                   & —                    & Pasó                 \\
+
+            GUS-PF-003              & Control de acceso basado en roles: un paciente con JWT válido recibe 403 al consultar GET /usuarios y la UI muestra ``No autorizado''; un administrador recibe 200 y ve el listado (control positivo).                                                         & Pasó                 & Pasó                 \\
+
+            GUS-PF-004              & Listado de usuarios muestra la columna ``Rol'' con el rol asignado a cada usuario (v2.0).                                                                                                                                                                      & —                    & Pasó                 \\
+
+            GUS-PNF-003             & Usabilidad y accesibilidad con teclado: login completable solo con Tab/Shift+Tab/Enter, búsqueda de paciente por RUT navegable con teclado y formulario de examen con orden lógico de tabulación y foco visible (:focus-visible).                              & Pasó                 & Pasó                 \\
+
+            PAC-PF-001              & Búsqueda de paciente por RUT muestra la ficha del paciente y su sección de exámenes (v2.0).                                                                                                                                                                    & —                    & Pasó                 \\
+
+            PAC-PF-002              & Un usuario con rol paciente recibe 403 al consultar GET /pacientes/buscar/rut/:rut, con mensaje ``No tiene permisos para realizar esta acción'' (v2.0).                                                                                                        & —                    & Pasó                 \\
+
+            VIS-PF-001              & Aislamiento de información: un paciente sólo accede a sus propios exámenes (los ajenos devuelven 404) y la búsqueda de paciente por RUT exige autenticación (sin token debe devolver 401/403).                                                                 & Fallido              & Fallido              \\
+        \end{longtable}
+    }
+\end{center}
+
+\paragraph{Casos de prueba que fallan junto a su incidencia}
+
+\begin{center}
+    \small
+    \begin{tabularx}{\textwidth}{@{}P{0.24\textwidth}P{0.18\textwidth}Y@{}}
+        \toprule
+        \textbf{Caso de prueba} & \textbf{Estado} & \textbf{Incidencia asociada} \\
+        \midrule
+        VIS-PF-001              & Fallido         & INC-DIN-06                   \\
+        AUT-PF-001              & Fallido         & INC-DIN-01                   \\
+        GEM-PF-003              & Fallido         & INC-DIN-03                   \\
+        GEM-PF-001              & Fallido         & INC-DIN-02                   \\
+        AUT-PNF-003             & Fallido         & INC-DIN-04                   \\
+        \bottomrule
+    \end{tabularx}
+\end{center}
+
+\subsubsection{Ejecución análisis con JMeter}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.94\textwidth,height=0.46\textheight,keepaspectratio]{assets/fig-jmeter.png}
+    \caption{Resultados de JMeter}
+    \label{fig:jmeter}
+\end{figure}
+
+Con este gráfico tenemos que el 50\% de las peticiones estan por debajo de 200 ms en
+tiempo de respuesta, el promedio es aproximadamente 260ms y 95\% de las solicitudes
+respondieron aproximadamente en 5 ms, solo un 5\% sale de esos límites que son
+resultados razonables con un nivel de carga.
+
+Destacamos que esta ejecución de JMeter equivale a una prueba ligera que se toma de
+cada pull request que se hace a la rama main en github, para análisis más extensivos
+proponemos implementar análasis periódicos a las imágenes docker publicadas.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.94\textwidth,height=0.50\textheight,keepaspectratio]{assets/fig-selenium-ide.png}
+    \caption{Detalle de la ejecución de pruebas automatizadas por medio de Selenium IDE}
+    \label{fig:selenium-ide}
+\end{figure}
+
+\subsection{Incidentes identificados y criticidad}
+
+% Tabla vertical del original reconstruida como tabla de dos columnas independiente.
+\begin{fieldtable}
+    \fieldrow{Crítica}{Compromete datos clínicos o la seguridad del acceso (autenticación, control de roles, exposición de exámenes ajenos).}
+    \fieldrow{Alta}{Incumple un requerimiento funcional clave sin una alternativa razonable.}
+    \fieldrow{Media}{Incumple parcialmente un requerimiento, con una alternativa.}
+    \fieldrow{Baja}{Defecto menor de usabilidad o presentación.}
+\end{fieldtable}
+
+\subsubsection{Resumen por criticidad:}
+
+\begin{center}
+    \small
+    \begin{tabularx}{0.9\textwidth}{@{}P{0.18\textwidth}P{0.15\textwidth}X@{}}
+        \toprule
+        \textbf{Criticidad} & \textbf{Cantidad} & \textbf{Incidentes}                \\
+        \midrule
+        Crítica             & 2                 & INC-DIN-01, INC-DIN-06             \\
+        Alta                & 1                 & INC-DIN-03                         \\
+        Media               & 3                 & INC-DIN-02, INC-DIN-04, INC-DIN-05 \\
+        Baja                & 0                 & —                                  \\
+        Total               & 6                 &                                    \\
+        \bottomrule
+    \end{tabularx}
+\end{center}
+
+\subsubsection{Registro de incidentes:}
+
+\begin{center}
+    \small
+    \begin{longtable}{@{}P{0.12\textwidth}P{0.30\textwidth}P{0.34\textwidth}P{0.11\textwidth}@{}}
+        \toprule
+        \textbf{ID} & \textbf{Caso}                        & \textbf{Incidente}                                                      & \textbf{Criticidad} \\
+        \midrule
+        \endfirsthead
+        \toprule
+        \textbf{ID} & \textbf{Caso}                        & \textbf{Incidente}                                                      & \textbf{Criticidad} \\
+        \midrule
+        \endhead
+        \midrule
+        \multicolumn{4}{r}{\small Continúa en la siguiente página}                                                                                         \\
+        \endfoot
+        \bottomrule
+        \endlastfoot
+        INC-DIN-01  & AUT-PF-001 · NFR-SEG-2, RF-2.1       & Contraseñas almacenadas en texto plano en la tabla usuarios             & Crítica             \\
+        INC-DIN-02  & GEM-PF-001 · RF-4.3                  & Error HTTP 500 al adjuntar archivos DOC, PPT y PDF de 11 MB             & Media               \\
+        INC-DIN-03  & GEM-PF-003 · RF-3.3, RF-5.1          & Eliminación física y en cascada de exámenes y documentos                & Alta                \\
+        INC-DIN-04  & AUT-PNF-003 · NFR-SEG-5              & Ausencia de saneamiento de entradas (XSS almacenado)                    & Media               \\
+        INC-DIN-05  & AUT-PNF-001 · NFR-PERF-1, NFR-PERF-3 & Latencia excesiva en listados por retardo artificial del backend        & Media               \\
+        INC-DIN-06  & VIS-PF-001 · RF-4.1, RB-1, NFR-SEG-4 & Endpoint público de búsqueda por RUT expone datos personales y de salud & Crítica             \\
+    \end{longtable}
+\end{center}
+
+\subsubsection{INC-DIN-01 · Contraseñas almacenadas en texto plano}
+
+\begin{fieldtable}
+    \fieldrow{Caso / Requerimiento}{AUT-PF-001 · NFR-SEG-2, RF-2.1}
+    \fieldrow{Criticidad}{Crítica}
+    \fieldrow{Norma / estándar asociado}{OWASP Top 10 (A02:2021 Fallas criptográficas); ISO/IEC 27001; Ley N° 19.628}
+    \fieldrow{Descripción}{Al registrar una cuenta, la contraseña se guarda sin cifrar en la columna \texttt{contrasena} de la tabla \texttt{usuarios}.}
+    \fieldrow{Pasos para reproducir}{%
+        \begin{enumerate}[nosep,leftmargin=*]
+            \item Registrar una cuenta en \url{http://localhost:3333}.
+            \item Ingresar a la consola pSQL del contenedor de PostgreSQL.
+            \item Consultar la tabla \texttt{usuarios}.
+            \item Observar la contraseña legible.
+        \end{enumerate}%
+    }
+    \fieldrow{Esperado vs. obtenido}{Esperado: hash bcrypt irreversible. Obtenido: \texttt{mary123} en texto plano.}
+    \fieldrow{Impacto}{Quien acceda a la base de datos obtiene las credenciales de todos los usuarios, incluidos el Administrador y el Médico.}
+    \fieldrow{Recomendación}{Aplicar hashing con bcrypt al registrar y al cambiar contraseñas, validar el login con \texttt{bcrypt.compare} y migrar las contraseñas existentes.}
+\end{fieldtable}
+
+\subsubsection{INC-DIN-02 · Error 500 al adjuntar archivos DOC, PPT y de 11 MB}
+
+\begin{fieldtable}
+    \fieldrow{Caso / Requerimiento}{GEM-PF-001 · RF-4.3}
+    \fieldrow{Criticidad}{Media (incumple parcialmente el requerimiento; existe una alternativa: PDF, JPG o PNG)}
+    \fieldrow{Norma / estándar asociado}{ERS RF-4.3; ISO/IEC 25010 (adecuación funcional y fiabilidad)}
+    \fieldrow{Descripción}{La API responde HTTP 500 al adjuntar archivos DOC y PPT, y al adjuntar un PDF de 11 MB. El formulario solo declara PDF, JPG y PNG (máximo 10 MB).}
+    \fieldrow{Pasos para reproducir}{%
+        \begin{enumerate}[nosep,leftmargin=*]
+            \item Autenticarse como médico.
+            \item Crear un examen.
+            \item Adjuntar un archivo \texttt{.doc} y luego un \texttt{.ppt} mediante POST \texttt{/documentos}.
+            \item Repetir con un PDF de 11 MB.
+            \item Observar el código de respuesta.
+        \end{enumerate}%
+    }
+    \fieldrow{Esperado vs. obtenido}{Esperado: aceptar PDF, DOC, PPT, JPG y PNG, y rechazar el archivo de 11 MB con un mensaje claro. Obtenido: HTTP 500 en DOC, PPT y en el archivo de 11 MB.}
+    \fieldrow{Impacto}{El médico no puede adjuntar los documentos permitidos por el ERS, y los errores no controlados pueden exponer información interna del servidor.}
+    \fieldrow{Recomendación}{Validar tipo y tamaño antes de procesar el archivo, devolver un código 400 o 413 con mensaje claro y alinear los formatos del formulario con el ERS.}
+\end{fieldtable}
+
+\subsubsection{INC-DIN-03 · Eliminación física y en cascada de exámenes y documentos}
+
+\begin{fieldtable}
+    \fieldrow{Caso / Requerimiento}{GEM-PF-003 · RF-3.3, RF-5.1}
+    \fieldrow{Criticidad}{Alta (incumple RF-3.3 sin alternativa y afecta información clínica)}
+    \fieldrow{Norma / estándar asociado}{ERS RF-3.3 y RF-5.1; ISO/IEC 27001 (integridad y trazabilidad); ISO/IEC 25010 (fiabilidad)}
+    \fieldrow{Descripción}{DELETE \texttt{/examenes/:id} borra el examen y sus documentos de la base de datos en lugar de marcarlos como inactivos. La auditoría registra la acción, pero no conserva el contenido eliminado.}
+    \fieldrow{Pasos para reproducir}{%
+        \begin{enumerate}[nosep,leftmargin=*]
+            \item Autenticarse como administrador y obtener el token JWT.
+            \item Verificar en PostgreSQL que existen el examen 7 y su documento 10.
+            \item Enviar DELETE \texttt{/examenes/7} con el token en la cabecera Authorization.
+            \item Consultar en PostgreSQL las tablas \texttt{examen\_medico} y \texttt{documentos\_examen}.
+            \item Observar que ambas devuelven 0 filas.
+        \end{enumerate}%
+    }
+    \fieldrow{Esperado vs. obtenido}{Esperado: eliminación lógica con registros conservados. Obtenido: 0 filas en \texttt{examen\_medico} y \texttt{documentos\_examen}; pérdida definitiva de datos.}
+    \fieldrow{Impacto}{Un examen clínico eliminado por error o con mala intención no se puede recuperar ni auditar.}
+    \fieldrow{Recomendación}{Reemplazar el borrado por un campo de estado (inactivo o eliminado), pedir confirmación y registrar en la auditoría los datos del registro afectado.}
+\end{fieldtable}
+
+\subsubsection{INC-DIN-04 · Ausencia de saneamiento de entradas (XSS almacenado)}
+
+\begin{fieldtable}
+    \fieldrow{Caso / Requerimiento}{AUT-PNF-003 · NFR-SEG-5}
+    \fieldrow{Criticidad}{Media [Crítica si el script se ejecuta en un consumidor que no escapea las entradas]}
+    \fieldrow{Norma / estándar asociado}{OWASP Top 10 (inyección); NFR-SEG-5 del ERS; Ley N° 19.628}
+    \fieldrow{Descripción}{La API acepta y almacena sin validar ni sanear \texttt{<script>alert(1)</script>} en alergias y \texttt{<img src=x onerror=alert(1)>} en \texttt{observaciones\_medicas\_generales}, y los devuelve sin cambios por GET \texttt{/pacientes/:id} y por la búsqueda pública por RUT.}
+    \fieldrow{Pasos para reproducir}{%
+        \begin{enumerate}[nosep,leftmargin=*]
+            \item Con token de médico, crear un paciente con los payloads en esos campos.
+            \item Recuperar el registro con GET \texttt{/pacientes/:id} y GET \texttt{/pacientes/buscar/rut/:rut}.
+            \item Consultar el valor almacenado en PostgreSQL.
+            \item {[Abrir el registro en el frontend y observar si el script se ejecuta.]}
+        \end{enumerate}%
+    }
+    \fieldrow{Esperado vs. obtenido}{Esperado: payload rechazado o saneado, mostrado literalmente y sin ejecutarse. Obtenido: almacenado y devuelto sin validación ni saneamiento.}
+    \fieldrow{Impacto}{La protección depende solo del escape del frontend; si otro cliente o vista muestra el dato sin escapar, un script podría ejecutarse en el navegador de otro usuario.}
+    \fieldrow{Recomendación}{Validar y sanear las entradas en el backend mediante middleware y mantener el escape automático del frontend.}
+\end{fieldtable}
+
+\subsubsection{INC-DIN-05 · Latencia excesiva en listados por retardo artificial del backend}
+
+\begin{fieldtable}
+    \fieldrow{Caso / Requerimiento}{AUT-PNF-001 · NFR-PERF-1, NFR-PERF-3}
+    \fieldrow{Criticidad}{Media}
+    \fieldrow{Norma / estándar asociado}{NFR-PERF-1, NFR-PERF-3 del ERS; ISO/IEC 25010 (eficiencia de desempeño)}
+    \fieldrow{Descripción}{GET \texttt{/examenes} y GET \texttt{/pacientes} responden en promedio en 5,0 s, frente a 5,3 ms de GET \texttt{/usuarios/1} y 5,7 ms de GET \texttt{/examenes/3}. La causa es un retardo artificial de 5 s en el backend, coincidente con el hallazgo de la sección 5.6.}
+    \fieldrow{Pasos para reproducir}{%
+        \begin{enumerate}[nosep,leftmargin=*]
+            \item Medir cinco repeticiones de GET \texttt{/examenes} y GET \texttt{/pacientes}.
+            \item Medir GET \texttt{/usuarios/1} y GET \texttt{/examenes/3}.
+            \item Ejecutar Autocannon con 200 conexiones durante 10 s contra GET \texttt{/examenes}.
+        \end{enumerate}%
+    }
+    \fieldrow{Esperado vs. obtenido}{Esperado: menos de 300 ms en CRUD simple y menos de 2 s con 200 usuarios. Obtenido: $\approx$5 s por petición; con 200 conexiones, 20 req/s de 5.351 ms, sin errores 5xx.}
+    \fieldrow{Impacto}{Los listados principales resultan lentos para cualquier usuario, y con carga alta el servicio se vuelve inutilizable en la práctica.}
+    \fieldrow{Recomendación}{Eliminar el retardo artificial, optimizar las consultas y repetir la prueba de carga con la duración del diseño (30 s).}
+\end{fieldtable}
+
+\subsubsection{INC-DIN-06 · Endpoint público de búsqueda por RUT expone datos personales y de salud sin autenticación}
+
+\begin{fieldtable}
+    \fieldrow{Caso / Requerimiento}{VIS-PF-001 · RF-4.1, RB-1, NFR-SEG-4}
+    \fieldrow{Criticidad}{Crítica}
+    \fieldrow{Norma / estándar asociado}{OWASP Top 10 (control de acceso); ISO/IEC 27001 (confidencialidad); Ley N° 19.628 (datos sensibles de salud)}
+    \fieldrow{Descripción}{GET \texttt{/pacientes/buscar/rut/:rut} responde sin token con la ficha completa de un paciente, incluidos alergias, enfermedades crónicas y observaciones médicas.}
+    \fieldrow{Pasos para reproducir}{%
+        \begin{enumerate}[nosep,leftmargin=*]
+            \item Enviar GET \texttt{/pacientes/buscar/rut/16789456-K} sin cabecera Authorization.
+            \item Observar el código y el cuerpo de la respuesta.
+        \end{enumerate}%
+    }
+    \fieldrow{Esperado vs. obtenido}{Esperado: rechazo o respuesta sin datos clínicos. Obtenido: HTTP 200 con la ficha completa del paciente.}
+    \fieldrow{Impacto}{Cualquier persona que conozca o adivine un RUT obtiene datos personales y de salud, lo que además permite enumerar pacientes.}
+    \fieldrow{Recomendación}{Exigir autenticación y rol en ese endpoint, limitar los campos devueltos y validar el control de acceso en el backend.}
+\end{fieldtable}
+
+\subsection{Análisis de resultados}
+
+Los resultados obtenidos se contrastan con los criterios de aceptación definidos en el
+plan de pruebas y con los hallazgos del análisis estático de la sección 5. Con esto
+podemos ver si los datos se alinean con los criterios de salida definidos.
+
+\subsubsection{Cumplimiento de los criterios de salida}
+
+De los 11 casos ejecutados, 5 fueron aprobados y 6 fallidos, lo que equivale a una tasa
+de aprobación del 45,5 \% inferior al mínimo del 95\% establecidos como criterios de
+salida. De igual manera, no se cumple el criterio de 95\% de casos de seguridad
+aprobados ni de ausencia de vulnerabilidades de severidad alta o crítica, puesto que se
+registraron 6 incidentes.
+
+\subsubsection{Aspectos que funcionaron correctamente}
+
+Los doce payloads de inyección SQL fueron rechazados sin errores. Los tokens JWT
+ausentes, mal informados, con firma alterada y expirados respondieron HTTP 401. El
+backend bloqueó con HTTP 403 el acceso de un paciente a rutas de administración y a
+exámenes de otro paciente. Esto confirma que existen controles de autenticación y
+autorización.
+
+\subsubsection{Incidentes de mayor gravedad}
+
+Se registraron 6 incidentes: 2 críticos, 1 altos y 3 medios. Los incidentes críticos
+comprometen directamente la confidencialidad de datos sensibles, contraseñas
+almacenadas en texto plano sin anonimizar sus contraseñas (INC-DIN-01) y la
+exposición pública sin autenticación de la ficha completa de un paciente mediante
+búsqueda por RUT (INC-DIN-06). Esto vulnera los requerimientos NFR-SEG-2, NFR-
+SEG-4 y RB-1 e incumpliendo la Ley N°19.628 y la norma ISO/IEC 27001.
+
+Les siguen la eliminación física de exámenes y en cascada de registros médicos (INC-
+DIN-03) de criticidad alta. Por último, se registraron tres incidentes de criticidad media,
+Estos corresponden a errores HTTP 500 al adjuntar formatos o tamaños de archivos no
+procesados (INC-DIN-02), la falta de saneamiento de entradas ante ataques de XSS
+almacenado (INC-DIN-04) y la latencia excesiva en los listados provocada por retardo
+artificial programado en el backend (INC-DIN-05).
+
+\subsubsection{Contraste con el análisis estático}
+
+La ejecución dinámica confirmo y evidenció en ejecución dos hallazgos de la revisión
+manual del código complementaria al análisis estático.
+
+\begin{itemize}
+    \item Las contraseñas comparadas en texto plano identificadas en el código se
+          manifestaron en la base de datos como credenciales almacenadas sin ningún tipo
+          de hashing (INC-DIN-01).
+    \item El retardo programado de 5 segundos presente en las rutas del servidor se tradujo
+          en tiempos de respuesta cercanos 5 segundos en los listados principales (INC-
+          DIN-05).
+\end{itemize}
+
+El respaldo de un hallazgo mediante ambas técnicas de prueba (estática y dinámica)
+refuerza la evidencia sobre la existencia del defecto en el software.
+
+\subsubsection{Limitaciones}
+
+Las pruebas se limitaron a los 11 casos diseñados y se ejecutaron utilizando datos
+sintéticos en un entorno aislado en Docker, por lo que no representan un auditoria
+exhaustiva de seguridad. Adicionalmente, la prueba de carga con JMeter se realizó
+durante los pull request a mian con 20 usuarios en lugar de los 200 exigidos por el ERS
+por temas de tiempo.
+
+\subsubsection{Recomendaciones}
+
+\begin{center}
+    \small
+    \begin{tabularx}{\textwidth}{@{}C{0.12\textwidth}Y P{0.30\textwidth}@{}}
+        \toprule
+        \textbf{Prioridad} & \textbf{Acción}                                                             & \textbf{Incidente}     \\
+        \midrule
+        1                  & Aplicar hashing con bcrypt y migrar las contraseñas existentes              & INC-DIN-01             \\
+        2                  & Exigir autenticación y limitar los datos del endpoint de búsqueda por RUT   & INC-DIN-06             \\
+        3                  & Reemplazar la eliminación física por eliminación lógica con confirmación    & INC-DIN-03             \\
+        4                  & Validar tipo y tamaño de archivos y sanear las entradas en el backend       & INC-DIN-02, INC-DIN-04 \\
+        5                  & Eliminar el retardo artificial y repetir la prueba de carga según el diseño & INC-DIN-05             \\
+        \bottomrule
+    \end{tabularx}
+\end{center}

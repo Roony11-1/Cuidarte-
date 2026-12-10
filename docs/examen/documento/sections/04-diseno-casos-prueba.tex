@@ -1,0 +1,224 @@
+\section{Diseño de casos de prueba}
+
+\subsection{Criterios de diseño}
+
+Los casos de prueba se derivan directamente del plan de pruebas y garantizan la
+cobertura de los requerimientos funcionales y no funcionales. Se diseñaron un total de 11 casos de prueba (5 funcionales y 6 no funcionales) representativos y atómicos. El diseño prioriza la verificación de reglas de negocio críticas, como el control de acceso basado en roles, la privacidad de la información clínica, la protección criptográfica (bcrypt, JWT) y el rendimiento del sistema (tiempos de respuesta y carga). Los escenarios están estructurados para su ejecución mediante herramientas estándar de la industria como JMeter, Selenium, JUnit (para validación) y el navegador web.
+
+\subsection{Resumen de los casos}
+
+\begin{center}
+    \small
+    \begin{tabularx}{\textwidth}{@{}P{0.15\textwidth}Y P{0.14\textwidth}P{0.24\textwidth}@{}}
+        \toprule
+        \textbf{ID del caso} & \textbf{Descripción}                                                 & \textbf{Tipo de prueba} & \textbf{Requerimiento asociado} \\
+        \midrule
+        AUT-PF-001           & Validación de encriptación de contraseñas (bcrypt)                   & Funcional               & RF-2.1, NFR-SEG-2               \\
+        GUS-PF-003           & Prevención de acceso de Pacientes a listados de administración       & Funcional               & RF-2.5, RB-1, NFR-SEG-4         \\
+        GEM-PF-001           & Registro de nuevo examen médico con adjunto permitido                & Funcional               & RF-3.1, RF-4.3                  \\
+        GEM-PF-003           & Verificación de eliminación lógica de exámenes                       & Funcional               & RF-3.3, RF-5.1                  \\
+        VIS-PF-001           & Aislamiento de información clínica entre pacientes                   & Funcional               & RF-4.1, RB-1, NFR-SEG-4         \\
+        AUT-PNF-002          & Validación contra Inyección SQL en inicio de sesión                  & No funcional            & NFR-SEG-5                       \\
+        AUT-PNF-003          & Protección de formularios contra XSS almacenado                      & No funcional            & NFR-SEG-5                       \\
+        GEM-PNF-002          & Manejo seguro de token JWT adulterado o inválido                     & No funcional            & NFR-SEG-9, NFR-SEG-4            \\
+        GEM-PNF-001          & Validación de tiempo máximo ($<$10s) en subida de documentos         & No funcional            & RF-4.4                          \\
+        AUT-PNF-001          & Verificación de latencia ($<$300ms) en operaciones CRUD simples      & No funcional            & NFR-PERF-1, NFR-PERF-3          \\
+        GUS-PNF-003          & Verificación de flujo con teclado y legibilidad para adultos mayores & No funcional            & NFR-USAB-1                      \\
+        \bottomrule
+    \end{tabularx}
+\end{center}
+
+\newpage
+
+\subsection{Casos de pruebas funcionales}
+
+% AUT-PF-001 -------------------------------------------------------------------
+\begin{fieldtable}
+    \fieldrow{ID del caso}{AUT-PF-001}
+    \fieldrow{Descripción}{Validación de encriptación de contraseñas mediante algoritmo seguro al registrar una nueva cuenta.}
+    \fieldrow{Requerimiento asociado}{NFR-SEG-2, RF-2.1.}
+    \fieldrow{Datos de entrada}{Formulario de registro con usuario, correo y contraseña en texto plano (ej. Password123!).}
+    \fieldrow{Resultado esperado}{La cuenta se crea con éxito y, al consultar la base de datos (PostgreSQL), el campo de la contraseña muestra un hash irreversible generado por bcrypt.}
+    \fieldrow{Criterios de aceptación}{Contraseñas con Hashing seguro (bcrypt).}
+    \fieldrow{Tipo de prueba}{Funcional / Seguridad.}
+\end{fieldtable}
+
+\vspace{1.0em}
+
+% GUS-PF-003 -------------------------------------------------------------------
+\begin{fieldtable}
+    \fieldrow{ID del caso}{GUS-PF-003}
+    \fieldrow{Descripción}{Prevención de acceso de usuarios con rol ``Paciente'' a los listados de administración de usuarios.}
+    \fieldrow{Requerimiento asociado}{RF-2.5, RB-1, NFR-SEG-4.}
+    \fieldrow{Datos de entrada}{Petición HTTP GET a la ruta de administración de usuarios, incluyendo el token JWT válido de un paciente en la cabecera.}
+    \fieldrow{Resultado esperado}{El sistema rechaza la petición devolviendo un código de error HTTP 403 (Prohibido).}
+    \fieldrow{Criterios de aceptación}{Un paciente solo tiene permisos de lectura de su información, denegando acceso a funciones de administrador. El control de acceso se valida en el backend.}
+    \fieldrow{Tipo de prueba}{Funcional / Control de acceso.}
+\end{fieldtable}
+
+\vspace{1.0em}
+
+% GEM-PF-001 -------------------------------------------------------------------
+\begin{fieldtable}
+    \fieldrow{ID del caso}{GEM-PF-001}
+    \fieldrow{Descripción}{Registro de un nuevo examen médico adjuntando un documento en un formato permitido.}
+    \fieldrow{Requerimiento asociado}{RF-3.1, RF-4.3.}
+    \fieldrow{Datos de entrada}{Formulario de nuevo examen con los datos del paciente y un archivo adjunto en formato PDF. Repetir con un archivo de 11 MB.}
+    \fieldrow{Resultado esperado}{El sistema procesa el formulario, guarda el examen en la base de datos y almacena correctamente la referencia del archivo adjunto. El archivo de 11 MB es rechazado con un mensaje claro de tamaño excedido.}
+    \fieldrow{Criterios de aceptación}{Los usuarios médicos pueden adjuntar un documento por registro en formato PDF, DOC, PPT, JPG, PNG.}
+    \fieldrow{Tipo de prueba}{Funcional.}
+\end{fieldtable}
+
+\vspace{1.0em}
+
+\newpage
+
+% GEM-PF-003 -------------------------------------------------------------------
+\begin{fieldtable}
+    \fieldrow{ID del caso}{GEM-PF-003}
+    \fieldrow{Descripción}{Verificación de la eliminación lógica de un examen médico y sus documentos asociados.}
+    \fieldrow{Requerimiento asociado}{RF-3.3, RF-5.1.}
+    \fieldrow{Datos de entrada}{ID de un examen médico existente y confirmación de eliminación en la interfaz. Después de eliminarlo, revisar en la auditoría que la eliminación quedó registrada (usuario, acción, fecha y hora).}
+    \fieldrow{Resultado esperado}{El examen desaparece de la vista del usuario en el frontend, pero en la base de datos el registro permanece con un cambio de estado (ej. ``inactivo'' o ``eliminado''), sin ser borrado físicamente. Además, existe un registro de auditoría de la eliminación con usuario, acción y fecha y hora.}
+    \fieldrow{Criterios de aceptación}{Se debe realizar una eliminación lógica solicitando al usuario confirmación antes de proceder. Las acciones críticas quedan registradas en la auditoría.}
+    \fieldrow{Tipo de prueba}{Funcional.}
+\end{fieldtable}
+
+\vspace{1.0em}
+
+% VIS-PF-001 ------------------------------------------------------------------
+\begin{fieldtable}
+    \fieldrow{ID del caso}{VIS-PF-001}
+    \fieldrow{Descripción}{Aislamiento de la información clínica para impedir que un paciente vea los exámenes de otros.}
+    \fieldrow{Requerimiento asociado}{RF-4.1, RB-1, NFR-SEG-4.}
+    \fieldrow{Datos de entrada}{Petición HTTP GET al endpoint de un examen médico perteneciente al Paciente B, utilizando el token JWT del Paciente A.}
+    \fieldrow{Resultado esperado}{El backend bloquea la solicitud y devuelve un error de autorización, sin entregar datos del paciente B.}
+    \fieldrow{Criterios de aceptación}{Un paciente solo tiene permisos de lectura sobre sus propios exámenes médicos. El control de acceso se valida en el backend.}
+    \fieldrow{Tipo de prueba}{Funcional / Privacidad.}
+\end{fieldtable}
+
+\subsection{Casos de prueba no funcionales}
+
+% AUT-PNF-002 -----------------------------------------------------------------
+\begin{fieldtable}
+    \fieldrow{ID del caso}{AUT-PNF-002}
+    \fieldrow{Descripción}{Validación de los campos de inicio de sesión contra intentos de Inyección SQL.}
+    \fieldrow{Requerimiento asociado}{NFR-SEG-5.}
+    \fieldrow{Datos de entrada}{Cadena de inyección SQL básica en el campo de usuario/correo: \texttt{' OR '1'='1' --} y una contraseña aleatoria. Repetir en el buscador de pacientes con ‘\,OR\,1=1\,--.}
+    \fieldrow{Resultado esperado}{El sistema sanitiza la entrada, deniega el acceso y devuelve un mensaje genérico de credenciales inválidas.}
+    \fieldrow{Criterios de aceptación}{Protección contra SQL Injection mediante validación y saneamiento de entrada.}
+    \fieldrow{Tipo de prueba}{No funcional / Seguridad.}
+\end{fieldtable}
+
+\vspace{1.0em}
+
+\newpage
+
+% AUT-PNF-003 -----------------------------------------------------------------
+\begin{fieldtable}
+    \fieldrow{ID del caso}{AUT-PNF-003}
+    \fieldrow{Descripción}{Protección de los formularios de entrada contra ataques XSS (Cross-site Scripting) almacenados.}
+    \fieldrow{Requerimiento asociado}{NFR-SEG-5.}
+    \fieldrow{Datos de entrada}{Código JavaScript incrustado en un campo de texto de un examen: \texttt{<script>alert('Vulnerable')</script>}.}
+    \fieldrow{Resultado esperado}{Al guardar y visualizar nuevamente el registro, el navegador muestra el texto literalmente y no ejecuta ningún script emergente.}
+    \fieldrow{Criterios de aceptación}{Protección contra XSS mediante validación y saneamiento de entrada.}
+    \fieldrow{Tipo de prueba}{No funcional / Seguridad.}
+\end{fieldtable}
+
+\vspace{1.0em}
+
+% GEM-PNF-002 -----------------------------------------------------------------
+\begin{fieldtable}
+    \fieldrow{ID del caso}{GEM-PNF-002}
+    \fieldrow{Descripción}{Manejo seguro del token de sesión (JWT) adulterado o inválido en el backend.}
+    \fieldrow{Requerimiento asociado}{NFR-SEG-9, NFR-SEG-4.}
+    \fieldrow{Datos de entrada}{Petición a cualquier endpoint protegido incluyendo un token JWT al que se le ha modificado un carácter en su firma. Repetir con un token expirado y con un token sin firma.}
+    \fieldrow{Resultado esperado}{La API detecta que la firma del token no coincide o es inválida y rechaza la conexión inmediatamente (HTTP 401). En todos los casos, HTTP 401.}
+    \fieldrow{Criterios de aceptación}{Manejo de sesión seguro mediante token de acceso (JWT). El control de acceso se valida en el backend.}
+    \fieldrow{Tipo de prueba}{No funcional / Seguridad.}
+\end{fieldtable}
+
+\vspace{1.0em}
+
+% GEM-PNF-001 -----------------------------------------------------------------
+\begin{fieldtable}
+    \fieldrow{ID del caso}{GEM-PNF-001}
+    \fieldrow{Descripción}{Validación del tiempo máximo de latencia al subir y adjuntar documentos médicos.}
+    \fieldrow{Requerimiento asociado}{RF-4.4.}
+    \fieldrow{Datos de entrada}{Archivo PDF de prueba de 10 MB adjunto en el registro de un examen.}
+    \fieldrow{Resultado esperado}{El proceso completo de subida, almacenamiento interno y confirmación en el frontend finaliza en menos de 5 segundos y en ningún caso supera los 10 segundos.}
+    \fieldrow{Criterios de aceptación}{La subida y descarga debe considerar un tiempo no mayor a 10 segundos. La meta interna del plan es de 5 segundos para archivos de hasta 10 MB.}
+    \fieldrow{Tipo de prueba}{No funcional / Rendimiento.}
+\end{fieldtable}
+
+\vspace{1.0em}
+
+\newpage
+
+% AUT-PNF-001 -----------------------------------------------------------------
+\begin{fieldtable}
+    \fieldrow{ID del caso}{AUT-PNF-001}
+    \fieldrow{Descripción}{Verificación del tiempo de respuesta del backend en operaciones de lectura simples y de su comportamiento con 200 usuarios simultáneos.}
+    \fieldrow{Requerimiento asociado}{NFR-PERF-1, NFR-PERF-3.}
+    \fieldrow{Datos de entrada}{Petición HTTP GET al listado general de pacientes o exámenes bajo condiciones normales de red. Medir el tiempo de respuesta (p95) en 20 peticiones consecutivas. Repetir la prueba con Autocannon con 200 conexiones simultáneas durante 30 segundos.}
+    \fieldrow{Resultado esperado}{El servidor procesa la consulta y devuelve los datos solicitados en una fracción de segundo. Con 200 usuarios simultáneos no hay errores 5xx y el servicio sigue respondiendo.}
+    \fieldrow{Criterios de aceptación}{Tiempo de respuesta para operaciones CRUD simples $<$ 300 ms bajo carga normal. El sistema soporta 200 usuarios concurrentes, cumpliendo con esto el tiempo de respuesta es menor a 2 segundos.}
+    \fieldrow{Tipo de prueba}{No funcional / Rendimiento.}
+\end{fieldtable}
+
+\vspace{1.0em}
+
+% GUS-PNF-003 -----------------------------------------------------------------
+\begin{fieldtable}
+    \fieldrow{ID del caso}{GUS-PNF-003}
+    \fieldrow{Descripción}{Verificación de que un usuario pueda completar el flujo principal (iniciar sesión, ver un examen y descargarlo) usando solo el teclado con texto legible, considerando a adultos mayores como usuarios principales.}
+    \fieldrow{Requerimiento asociado}{NFR-USAB-1.}
+    \fieldrow{Datos de entrada}{Flujo: login - listado de exámenes - descarga de un documento realizado solo con las teclas Tab, Shift + tab, Enter y espacio, zoom del navegador al 200\%, revisión del tamaño de fuente y del contraste de texto y botones en las pantallas de flujo.}
+    \fieldrow{Resultado esperado}{Todo el flujo se completa sin usar el mouse, el foco es visible y sigue un orden lógico, con zoom al 200\% no se pierde contenido, el texto base es legible y el contraste entre texto y fondo es suficiente.}
+    \fieldrow{Criterios de aceptación}{Tipografía legible, contraste adecuado y controles grandes para adultos mayores, flujo completable solo con teclado.}
+    \fieldrow{Tipo de prueba}{No funcional / Usabilidad y accesibilidad.}
+\end{fieldtable}
+
+\newpage
+
+\subsection{Matriz de trazabilidad}
+
+La matriz asocia los requerimientos del ERS incluidos en el alcance de las pruebas (seguridad y privacidad de los datos, más los criterios de rendimiento y usabilidad que el
+plan prioriza) con el caso que los verifica. Los 16 requerimientos del alcance tienen al menos un caso, por lo que la cobertura del alcance definido es del 100 \%.
+
+\begin{center}
+    \scriptsize
+    \begin{longtable}{@{}P{0.12\textwidth}P{0.36\textwidth}P{0.20\textwidth}P{0.24\textwidth}@{}}
+        \toprule
+        \textbf{Código ERS} & \textbf{Requerimiento}                                                 & \textbf{Caso principal} & \textbf{Casos complementarios} \\
+        \midrule
+        \endfirsthead
+        \toprule
+        \textbf{Código ERS} & \textbf{Requerimiento}                                                 & \textbf{Caso principal} & \textbf{Casos complementarios} \\
+        \midrule
+        \endhead
+        \midrule
+        \multicolumn{4}{r}{\small Continúa en la siguiente página}                                                                                              \\
+        \endfoot
+        \bottomrule
+        \endlastfoot
+        RF-2.1              & Registro público con rol paciente por defecto                          & AUT-PF-001              & --                             \\
+        NFR-SEG-2           & Contraseñas con hashing seguro (bcrypt)                                & AUT-PF-001              & --                             \\
+        RF-2.5              & Administrador visualiza los usuarios registrados                       & GUS-PF-003              & --                             \\
+        RB-1                & El paciente solo tiene permisos de lectura                             & GUS-PF-003              & VIS-PF-001                     \\
+        NFR-SEG-4           & Control de acceso por rol en el backend                                & GEM-PNF-002             & VIS-PF-001, GUS-PF-003         \\
+        RF-3.1              & Médico registra un examen a un paciente                                & GEM-PF-001              & --                             \\
+        RF-4.3              & Adjuntar un documento por examen (PDF, DOC, PPT, JPG, PNG)             & GEM-PF-001              & --                             \\
+        RF-3.3              & Eliminación lógica de examen o documentos con confirmación             & GEM-PF-003              & --                             \\
+        RF-5.1              & Auditoría de acciones críticas                                         & GEM-PF-003              & --                             \\
+        RF-4.1              & Paciente visualiza sus exámenes                                        & VIS-PF-001              & --                             \\
+        NFR-SEG-5           & Protección contra XSS e inyección SQL; validación de entradas          & AUT-PNF-002             & AUT-PNF-003                    \\
+        NFR-SEG-9           & Manejo de sesión mediante token JWT                                    & GEM-PNF-002             & --                             \\
+        RF-4.4              & Subida y descarga de documentos en no más de 10 s                      & GEM-PNF-001             & --                             \\
+        NFR-PERF-1          & Operaciones CRUD simples en menos de 300 ms                            & AUT-PNF-001             & --                             \\
+        NFR-PERF-3          & Soporte de 200 usuarios concurrentes                                   & AUT-PNF-001             & --                             \\
+        NFR-USAB-1          & Tipografía legible, contraste y controles grandes para adultos mayores & GUS-PNF-003             & --                             \\
+    \end{longtable}
+\end{center}
+
+\newpage

@@ -1,0 +1,4 @@
+# Build artifacts (XDV, PDF, auxiliary files, logs, TOC, etc.) stay out of root.
+$out_dir  = 'build';
+$aux_dir  = 'build';
+$recorder = 1;

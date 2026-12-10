@@ -1,0 +1,34 @@
+\section{Introducción}
+
+\subsection{Contexto del software}
+
+\textbf{Cuidarte+} es una aplicación web multicapa desarrollada por \textbf{CrealLab Spa}, orientada a
+centros de salud, cuya arquitectura se compone de un frontend en React que consume
+una API RESTful implementada en Express, operando sobre una base de datos
+PostgreSQL. El sistema centraliza la gestión de pacientes, exámenes médicos, documentos clínicos y el registro de auditoría de acciones de usuario, contemplando tres roles principales: administrador, médico y paciente; cada uno con distintos niveles de acceso y permisos. Por lo tanto, el sistema procesa datos personales y clínicos de carácter sensible, que debe operar bajo estándares de cifrado, autenticación basada en
+\textbf{JWT} y comunicación cifrada mediante \textbf{TSL}, su evaluación de seguridad y calidad resulta crítica antes de su implementación en un entorno productivo.
+
+El sistema ya fue probado con anterioridad en su \textbf{versión 1.1}, el presente informe aplicara el plan de pruebas ajustado para la \textbf{versión 2.0}
+
+\subsection{Propósito}
+
+El presente informe tiene como propósito establecer los criterios de calidad y seguridad
+exigibles al sistema Cuidarte+, así como definir un plan de pruebas orientado a verificar
+el cumplimiento de los requerimientos funcionales y no funcionales especificados en el
+documento de “Especificación de Requerimientos de Software” desde ahora \textbf{ERS}.
+Específicamente, con este plan se busca asegurar la protección de los datos clínicos, el
+correcto control de acceso según rol, el rendimiento del sistema bajo carga y usabilidad
+de la plataforma para múltiples perfiles de usuario, incluyendo adultos mayores. Con ello
+se pretende identificar oportunamente vulnerabilidades, defectos funcionales y
+desviaciones respecto a los criterios de aceptación establecidos, minimizando así los
+riesgos de seguridad y previo al despliegue del sistema.
+
+\subsection{Alcance y estructura del informe}
+
+El informe se estructura en seis secciones principales. Principalmente se establecen los
+criterios de calidad exigidos al software: usabilidad, rendimiento, seguridad y normativas.
+Luego se define el plan de pruebas, detallando la estrategia, los tipos de prueba a aplicar,
+los criterios de aceptación y las herramientas a utilizar. Finalmente, se presentan los
+resultados de las pruebas y las conclusiones asociadas a sus ejecuciones.
+
+Además el presente informe explicara los cambios en las pruebas según sean actualizadas para dar a cabo los estandarés de calidad.

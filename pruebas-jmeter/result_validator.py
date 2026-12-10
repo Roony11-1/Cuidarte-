@@ -44,8 +44,8 @@ class JtlResultValidator:
         profile: str = "light",
         source: str = "pr-build",
         pr_number: str = "",
-        commit_sha: str = "",
-    ) -> tuple[bool, list[str], ValidationSummary | None]:
+        commit_sha: str = "") -> tuple[bool, list[str], ValidationSummary | None]:
+
         jtl_file = Path(jtl_path)
         if not jtl_file.exists():
             return False, [f"No se generó el archivo de resultados: {jtl_file}"], None
@@ -61,8 +61,7 @@ class JtlResultValidator:
             label = row.get("label", "")
             if label.startswith(("Setup_", "TearDown_")) and row.get("success", "").lower() != "true":
                 failures.append(
-                    f"[{label}] HTTP {row.get('responseCode')}: {row.get('failureMessage')}"
-                )
+                    f"[{label}] HTTP {row.get('responseCode')}: {row.get('failureMessage')}")
 
         perf_rows = [row for row in rows if row.get("label", "").startswith("PERF_")]
         if not perf_rows:
@@ -83,16 +82,15 @@ class JtlResultValidator:
 
         if len(perf_rows) != self.thresholds.expected_requests:
             failures.append(
-                f"Se esperaban {self.thresholds.expected_requests} solicitudes, se registraron {len(perf_rows)}."
-            )
+                f"Se esperaban {self.thresholds.expected_requests} solicitudes, se registraron {len(perf_rows)}.")
+
         if len(err_5xx) > self.thresholds.max_http_5xx:
             failures.append(f"Se detectaron {len(err_5xx)} errores HTTP 5xx.")
         if len(errors) > self.thresholds.max_failed_requests:
             failures.append(f"Se detectaron {len(errors)} solicitudes fallidas.")
         if p95_ms >= self.thresholds.max_p95_ms:
             failures.append(
-                f"Latencia p95 ({p95_ms:.2f} ms) supera el umbral de {self.thresholds.max_p95_ms:.0f} ms."
-            )
+                f"Latencia p95 ({p95_ms:.2f} ms) supera el umbral de {self.thresholds.max_p95_ms:.0f} ms.")
 
         summary = ValidationSummary(
             profile=profile,
@@ -105,8 +103,7 @@ class JtlResultValidator:
             latency_avg_ms=round(avg_ms, 2),
             latency_p50_ms=round(p50_ms, 2),
             latency_p95_ms=round(p95_ms, 2),
-            passed=len(failures) == 0,
-        )
+            passed=len(failures) == 0)
 
         out_file = Path(summary_output_path)
         out_file.parent.mkdir(parents=True, exist_ok=True)

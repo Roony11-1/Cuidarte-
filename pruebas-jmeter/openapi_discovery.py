@@ -41,20 +41,17 @@ class OpenApiRouteResolver:
             for name, value in (
                 ("auth", auth_prefix),
                 ("pacientes", pacientes_prefix),
-                ("tipo_examen", tipo_examen_prefix),
-            )
+                ("tipo_examen", tipo_examen_prefix))
             if not value
         ]
         if missing:
             raise RuntimeError(
-                f"No se pudieron resolver prefijos OpenAPI para {missing}. Rutas disponibles: {paths}"
-            )
+                f"No se pudieron resolver prefijos OpenAPI para {missing}. Rutas disponibles: {paths}")
 
         return ApiPrefixes(
             auth=auth_prefix,
             pacientes=pacientes_prefix,
-            tipo_examen=tipo_examen_prefix,
-        )
+            tipo_examen=tipo_examen_prefix)
 
     @staticmethod
     def _match_prefix(paths: list[str], suffix: str, keywords: tuple[str, ...]) -> str:

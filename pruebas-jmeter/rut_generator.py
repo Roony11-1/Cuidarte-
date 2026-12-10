@@ -11,8 +11,8 @@ class ChileanRutGenerator:
         reversed_digits = map(int, reversed(str(base_number)))
         total = sum(
             digit * cls.FACTORS[idx % len(cls.FACTORS)]
-            for idx, digit in enumerate(reversed_digits)
-        )
+            for idx, digit in enumerate(reversed_digits))
+            
         remainder = 11 - (total % 11)
         if remainder == 11:
             dv = "0"
