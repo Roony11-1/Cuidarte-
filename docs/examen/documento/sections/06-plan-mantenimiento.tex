@@ -68,10 +68,10 @@ Por ciclo de desarrollo \\
           pipeline para repetir los flujos de la sección 4.3 (control de acceso por rol, carga
           de documentos, eliminación de exámenes y aislamiento entre pacientes) antes de
           aceptar un cambio.
-    \item \textbf{Regresión de rendimiento:} JMeter se incorporará al pipeline para repetir la prueba
-          de carga con 20 usuarios concurrentes (NFR-PERF-3) y comparar sus resultados
-          con los obtenidos en AUT-PNF-001. Idealmente tener un action aparte del pipeline
-          para ejecutar pruebas más pesadas.
+    \item \textbf{Regresión de rendimiento:} JMeter se ejecuta en el pipeline con perfiles
+          secuenciales de 100, 150, 200 y 300 usuarios sobre contenedores limitados por
+          Docker Compose. Los reportes HTML, Markdown, CSV y JSON permiten comparar los
+          resultados con AUT-PNF-001 y contrastar el NFR-PERF-3. No se ejecuta en AWS.
     \item \textbf{Seguridad dinámica:} OWASP ZAP se ejecuta de forma periódica sobre el entorno
           QA para detectar inyecciones, XSS y fallas de control de acceso.
     \item \textbf{Auditoría:} se revisa periódicamente el registro de auditoría (RF-5.1) para detectar

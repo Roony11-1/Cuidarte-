@@ -1,0 +1,406 @@
+name: JMeter carga creciente — runner reutilizable
+
+on:
+  workflow_call:
+    inputs:
+      users:
+        description: Perfiles de usuarios separados por comas, por ejemplo 100,150
+        required: true
+        type: string
+      artifact_prefix:
+        description: Nombre base del reporte descargable de este grupo de perfiles
+        required: false
+        default: reporte-jmeter
+        type: string
+      runner_label:
+        description: Runner con Docker; ubuntu-latest o el label de una máquina propia
+        required: false
+        default: ubuntu-latest
+        type: string
+      machine_type:
+        description: Referencia similar a AWS; no crea ni usa una instancia AWS
+        required: false
+        default: t3.medium
+        type: string
+      loops:
+        description: Iteraciones por usuario; cada iteración hace dos GET
+        required: false
+        default: 10
+        type: number
+      ramp_up_seconds:
+        description: Segundos para iniciar todos los hilos en cada perfil
+        required: false
+        default: 60
+        type: number
+      max_p95_ms:
+        description: Umbral diagnóstico p95 en milisegundos
+        required: false
+        default: 300
+        type: number
+      profile_timeout_minutes:
+        description: Timeout por perfil, en minutos
+        required: false
+        default: 15
+        type: number
+      job_timeout_minutes:
+        description: Timeout total del job, en minutos
+        required: false
+        default: 90
+        type: number
+
+      jmeter_cpus:
+        description: CPUs máximas del contenedor JMeter
+        required: false
+        default: 2
+        type: number
+      jmeter_memory:
+        description: RAM máxima JMeter (Docker, ej. 1g)
+        required: false
+        default: 1g
+        type: string
+      jmeter_memory_swap:
+        description: RAM+swap máxima JMeter; igual a memory desactiva swap extra
+        required: false
+        default: 1g
+        type: string
+      jmeter_pids_limit:
+        description: PIDs máximos del contenedor JMeter
+        required: false
+        default: 512
+        type: number
+      jmeter_jvm_args:
+        description: Argumentos JVM; no reemplaza el límite Docker de RAM
+        required: false
+        default: -Xms256m -Xmx512m
+        type: string
+
+      sut_cpus:
+        description: CPUs máximas del backend
+        required: false
+        default: 2
+        type: number
+      sut_memory:
+        description: RAM máxima del backend (ej. 1g)
+        required: false
+        default: 1g
+        type: string
+      sut_memory_swap:
+        description: RAM+swap máxima del backend
+        required: false
+        default: 1g
+        type: string
+      sut_mem_reservation:
+        description: RAM reservada para el backend (ej. 512m)
+        required: false
+        default: 512m
+        type: string
+      sut_pids_limit:
+        description: PIDs máximos del backend
+        required: false
+        default: 512
+        type: number
+      sut_node_heap_mb:
+        description: Heap máximo Node.js; no reemplaza mem_limit
+        required: false
+        default: 512
+        type: number
+
+      postgres_cpus:
+        description: CPUs máximas de PostgreSQL
+        required: false
+        default: 1
+        type: number
+      postgres_memory:
+        description: RAM máxima de PostgreSQL
+        required: false
+        default: 1g
+        type: string
+      postgres_memory_swap:
+        description: RAM+swap máxima de PostgreSQL
+        required: false
+        default: 1g
+        type: string
+      postgres_mem_reservation:
+        description: RAM reservada para PostgreSQL
+        required: false
+        default: 512m
+        type: string
+      postgres_pids_limit:
+        description: PIDs máximos de PostgreSQL
+        required: false
+        default: 512
+        type: number
+
+      enforce_sla:
+        description: Fallar el job si el informe no confirma SLA; normalmente false para diagnóstico
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  jmeter-scale:
+    name: JMeter carga creciente — contenedores limitados
+    runs-on: ${{ inputs.runner_label }}
+    timeout-minutes: ${{ inputs.job_timeout_minutes }}
+
+    env:
+      COMPOSE_PROJECT_NAME: cuidarteplus-jmeter-scale
+      RUNNER_LABEL: ${{ inputs.runner_label }}
+      MACHINE_TYPE: ${{ inputs.machine_type }}
+      NODE_ENV: production
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cuidarteplus_scale
+      PORT_POSTGRES: 15443
+      PORT_BACKEND: 4445
+      PORT_FRONTEND: 3334
+      JWT_SECRET: ci-jmeter-scale-secret
+      HOST_OPENAPI_URL: http://localhost:4445/openapi.json
+      JMETER_ADMIN_USER: admin
+      JMETER_ADMIN_PASS: admin
+      JMETER_MEDICO_USER: medico
+      JMETER_MEDICO_PASS: medico
+
+      USERS_LEVELS: ${{ inputs.users || '100,150,200,300' }}
+      LOOPS: ${{ inputs.loops || 10 }}
+      RAMP_UP_SECONDS: ${{ inputs.ramp_up_seconds || 60 }}
+      MAX_P95_MS: ${{ inputs.max_p95_ms || 300 }}
+      PROFILE_TIMEOUT_SECONDS: ${{ (inputs.profile_timeout_minutes || 15) * 60 }}
+      JOB_TIMEOUT_MINUTES: ${{ inputs.job_timeout_minutes || 90 }}
+
+      JMETER_CPUS: ${{ inputs.jmeter_cpus || 2 }}
+      JMETER_MEMORY: ${{ inputs.jmeter_memory || '1g' }}
+      JMETER_MEMORY_SWAP: ${{ inputs.jmeter_memory_swap || '1g' }}
+      JMETER_PIDS_LIMIT: ${{ inputs.jmeter_pids_limit || 512 }}
+      JMETER_JVM_ARGS: ${{ inputs.jmeter_jvm_args || '-Xms256m -Xmx512m' }}
+
+      SUT_CPUS: ${{ inputs.sut_cpus || 2 }}
+      SUT_MEMORY: ${{ inputs.sut_memory || '1g' }}
+      SUT_MEMORY_SWAP: ${{ inputs.sut_memory_swap || '1g' }}
+      SUT_MEM_RESERVATION: ${{ inputs.sut_mem_reservation || '512m' }}
+      SUT_PIDS_LIMIT: ${{ inputs.sut_pids_limit || 512 }}
+      SUT_NODE_HEAP_MB: ${{ inputs.sut_node_heap_mb || 512 }}
+
+      POSTGRES_CPUS: ${{ inputs.postgres_cpus || 1 }}
+      POSTGRES_MEMORY: ${{ inputs.postgres_memory || '1g' }}
+      POSTGRES_MEMORY_SWAP: ${{ inputs.postgres_memory_swap || '1g' }}
+      POSTGRES_MEM_RESERVATION: ${{ inputs.postgres_mem_reservation || '512m' }}
+      POSTGRES_PIDS_LIMIT: ${{ inputs.postgres_pids_limit || 512 }}
+
+      SCALING_DIR: pruebas-jmeter/output/scaling
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Registrar límites de contenedores y capacidad del runner
+        run: |
+          set -euo pipefail
+          mkdir -p "$SCALING_DIR"
+          python3 pruebas-jmeter/capacity_profile.py --output "$SCALING_DIR/capacity-profile.json"
+          python3 pruebas-jmeter/host_capacity.py \
+            --output "$SCALING_DIR/host-capacity.json" \
+            --capacity-profile "$SCALING_DIR/capacity-profile.json" > /dev/null
+
+      - name: Compilar y levantar backend + PostgreSQL aislados con límites
+        env:
+          SUT_MEMORY_SWAP: ${{ inputs.sut_memory_swap || '1g' }}
+        run: |
+          set -euo pipefail
+          docker compose \
+            -f docker-compose.yml \
+            -f pruebas-jmeter/docker-compose.scale.yml \
+            up -d --build cuidarteplus-backend-ev
+
+      - name: Esperar disponibilidad real del backend
+        run: |
+          set -euo pipefail
+          timeout 240 bash -c 'until curl -fsS -o /dev/null "${HOST_OPENAPI_URL}"; do sleep 3; done'
+          echo "Backend disponible en ${HOST_OPENAPI_URL}"
+
+      - name: Ejecutar carga creciente 100 / 150 / 200 / 300 (o niveles indicados)
+        run: |
+          set -euo pipefail
+
+          PROFILES_DIR="$SCALING_DIR/profiles"
+          mkdir -p "$PROFILES_DIR"
+          chmod 777 "$PROFILES_DIR"
+
+          IFS=',' read -r -a USER_LEVELS <<< "$USERS_LEVELS"
+
+          for RAW_USERS in "${USER_LEVELS[@]}"; do
+            USERS="$(echo "$RAW_USERS" | tr -d '[:space:]')"
+            [[ -z "$USERS" ]] && continue
+            if ! [[ "$USERS" =~ ^[1-9][0-9]*$ ]]; then
+              echo "Nivel de usuarios inválido: $RAW_USERS" >&2
+              exit 1
+            fi
+
+            PROFILE_DIR="$PROFILES_DIR/profile-$USERS"
+            PROFILE_DIR_ABS="$(pwd)/$PROFILE_DIR"
+            JMETER_CONTAINER="jmeter-scale-$USERS"
+            EXPECTED_REQUESTS=$((USERS * LOOPS * 2))
+            PLAN="/results/cuidarteplus-scale-$USERS.jmx"
+            PLAN_HOST="$PROFILE_DIR/cuidarteplus-scale-$USERS.jmx"
+
+            rm -rf "$PROFILE_DIR"
+            mkdir -p "$PROFILE_DIR"
+            chmod 777 "$PROFILE_DIR"
+
+            echo "=== Perfil $USERS usuarios | loops=$LOOPS | expected_perf_requests=$EXPECTED_REQUESTS ==="
+
+            python3 pruebas-jmeter/generate_plan.py \
+              --openapi-url "${HOST_OPENAPI_URL}" \
+              --output "$PLAN_HOST" \
+              --users "$USERS" \
+              --loops "$LOOPS" \
+              --ramp-up-seconds "$RAMP_UP_SECONDS"
+
+            python3 pruebas-jmeter/docker_stats_collector.py \
+              --output "$PROFILE_DIR/resources.jsonl" \
+              --interval-seconds 1 \
+              --containers "cuidarteplus-backend-ev,cuidarteplus-postgres-ev,$JMETER_CONTAINER" &
+            COLLECTOR_PID=$!
+
+            STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            STARTED_EPOCH=$SECONDS
+
+            set +e
+            timeout "${PROFILE_TIMEOUT_SECONDS}s" docker run --rm \
+              --name "$JMETER_CONTAINER" \
+              --network cuidarteplus-network \
+              --cpus="$JMETER_CPUS" \
+              --memory="$JMETER_MEMORY" \
+              --memory-swap="$JMETER_MEMORY_SWAP" \
+              --pids-limit="$JMETER_PIDS_LIMIT" \
+              --env "JVM_ARGS=$JMETER_JVM_ARGS" \
+              -v "$PROFILE_DIR_ABS:/results" \
+              --entrypoint jmeter \
+              alpine/jmeter:5.6.3 \
+              -n \
+              -t "$PLAN" \
+              -l /results/results.jtl \
+              -e -o /results/html-report \
+              -Japi_protocol=http \
+              -Japi_host=cuidarteplus-backend-ev \
+              -Japi_port=4000 \
+              -Jadmin_user="${JMETER_ADMIN_USER}" \
+              -Jadmin_pass="${JMETER_ADMIN_PASS}" \
+              -Jmedico_user="${JMETER_MEDICO_USER}" \
+              -Jmedico_pass="${JMETER_MEDICO_PASS}" \
+              -Jhttpclient4.retrycount=0 \
+              -Jjmeter.save.saveservice.requestHeaders=false \
+              -Jjmeter.save.saveservice.responseHeaders=false \
+              > "$PROFILE_DIR/jmeter-console.log" 2>&1
+            JMETER_RC=$?
+            set -e
+
+            # `timeout` can kill the Docker client without stopping its container.
+            docker rm -f "$JMETER_CONTAINER" >/dev/null 2>&1 || true
+            kill "$COLLECTOR_PID" 2>/dev/null || true
+            wait "$COLLECTOR_PID" 2>/dev/null || true
+
+            ENDED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            WALL_DURATION_SECONDS=$((SECONDS - STARTED_EPOCH))
+
+            set +e
+            python3 pruebas-jmeter/validate_report.py \
+              --jtl "$PROFILE_DIR/results.jtl" \
+              --summary "$PROFILE_DIR/performance-summary.json" \
+              --expected-requests "$EXPECTED_REQUESTS" \
+              --max-p95-ms "$MAX_P95_MS" \
+              > "$PROFILE_DIR/validation-console.log" 2>&1
+            VALIDATION_RC=$?
+            set -e
+
+            export PROFILE_DIR JMETER_RC VALIDATION_RC EXPECTED_REQUESTS USERS STARTED_AT ENDED_AT WALL_DURATION_SECONDS
+            python3 pruebas-jmeter/profile_status.py
+          done
+
+      - name: Consolidar evidencia para documentación
+        if: always()
+        run: |
+          set -euo pipefail
+          if [[ -d "$SCALING_DIR/profiles" ]]; then
+            python3 pruebas-jmeter/scaling_report.py \
+              --profiles-dir "$SCALING_DIR/profiles" \
+              --output-dir "$SCALING_DIR" \
+              --users "${USERS_LEVELS:-100,150,200,300}" \
+              --max-p95-ms "${MAX_P95_MS:-300}"
+          fi
+
+      - name: Publicar resultados en el resumen del job
+        if: always()
+        run: |
+          set -euo pipefail
+          if [[ -f "$SCALING_DIR/scaling-summary.md" ]]; then
+            cat "$SCALING_DIR/scaling-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Guardar logs Docker
+        if: always()
+        run: |
+          mkdir -p "$SCALING_DIR"
+          docker compose \
+            -f docker-compose.yml \
+            -f pruebas-jmeter/docker-compose.scale.yml \
+            logs --no-color > "$SCALING_DIR/docker-compose-logs.txt" 2>&1 || true
+
+      - name: Limpieza
+        if: always()
+        run: |
+          docker compose \
+            -f docker-compose.yml \
+            -f pruebas-jmeter/docker-compose.scale.yml \
+            down -v || true
+
+      - name: Publicar reportes JMeter (HTML, Markdown, CSV y JSON)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_prefix }}-${{ github.sha }}
+          path: |
+            pruebas-jmeter/output/scaling/**/results.jtl
+            pruebas-jmeter/output/scaling/**/html-report/
+            pruebas-jmeter/output/scaling/**/performance-summary.json
+            pruebas-jmeter/output/scaling/**/jmeter-console.log
+            pruebas-jmeter/output/scaling/**/validation-console.log
+            pruebas-jmeter/output/scaling/**/run-status.json
+            pruebas-jmeter/output/scaling/**/resources.jsonl
+            pruebas-jmeter/output/scaling/**/cuidarteplus-scale-*.jmx
+            pruebas-jmeter/output/scaling/scaling-summary.json
+            pruebas-jmeter/output/scaling/scaling-summary.csv
+            pruebas-jmeter/output/scaling/scaling-summary.md
+            pruebas-jmeter/output/scaling/capacity-profile.json
+            pruebas-jmeter/output/scaling/host-capacity.json
+            pruebas-jmeter/output/scaling/docker-compose-logs.txt
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Enforce SLA (opcional)
+        if: always() && inputs.enforce_sla
+        shell: python
+        run: |
+          import json
+          import os
+          import pathlib
+          import sys
+
+          scaling_dir = pathlib.Path(os.environ.get("SCALING_DIR", "pruebas-jmeter/output/scaling"))
+          summary_path = scaling_dir / "scaling-summary.json"
+          if not summary_path.exists():
+              sys.exit("No existe scaling-summary.json")
+
+          summary = json.loads(summary_path.read_text(encoding="utf-8"))
+          failed = [p for p in summary["profiles"] if not p.get("passed")]
+          if failed:
+              levels = ", ".join(str(p.get("users")) for p in failed)
+              sys.exit(f"Perfiles sin SLA/validación completa: {levels}")

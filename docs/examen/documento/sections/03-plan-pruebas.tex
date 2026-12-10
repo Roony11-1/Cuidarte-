@@ -40,7 +40,10 @@ Verificación de endpoints protegidos mediante \textbf{JWT}, validación de esqu
 y aislamiento de datos médicos.
 
 \paragraph{Pruebas No Funcionales}
-Simulación de concurrencia 20 usuario con JMeter en el pipeline de integración, posterior prueba de carga de usuarios para válidar el aguante del servicio.
+Prueba de carga creciente con JMeter en el pipeline de integración, con perfiles
+secuenciales de 100, 150, 200 y 300 usuarios sobre contenedores limitados por Docker
+Compose. Los reportes permiten comparar tiempos de respuesta, errores y consumo de
+recursos sin crear infraestructura adicional.
 
 \paragraph{Cierre y Auditoría de Evidencias}
 Consolidación de reportes de ejecución, registro de trazabilidad y verificación la auditoría.
@@ -109,10 +112,11 @@ Esta matriz conecta directamente los requerimientos no funcionales (NFR) y regla
     \item \textbf{[R-05] Caída de la API por alta concurrencia de usuarios}
           \begin{itemize}
               \item \textbf{Impacto / Caso:} Medio $\mid$ AUT-PNF-001
-              \item \textbf{Acción Preventiva:} Pruebas de carga con JMeter,
-                    simulando niveles de concurrencia del 50\,\%, 75\,\%, 100\,\%,
-                    150\,\% y 200\,\% de los usuarios concurrentes, verificando
-                    un tiempo de respuesta inferior a \(2.0\,\text{s}\), según la ERS.
+              \item \textbf{Acción Preventiva:} Pruebas de carga con JMeter en
+                    perfiles secuenciales de 100, 150, 200 y 300 usuarios, con
+                    contenedores limitados por Docker Compose. Se registra p50/p95/p99 y
+                    se contrasta el NFR-PERF-3 de \(2.0\,\text{s}\) para 200 usuarios;
+                    el umbral diagnóstico del pipeline es p95 de 300 ms.
           \end{itemize}
     \item \textbf{[R-06] Escalación no autorizada de privilegios (RBAC)}
           \begin{itemize}
@@ -150,8 +154,11 @@ modalidades y técnicas de diseño estructural.
                         \item Levanta \textbf{SonarQube} y leer el directorio de Backend y Frontend; \emph{Limitante: No cuenta son servidor propio, siempre se ejecuta como código nuevo.}
                         \item Ejecuta \textbf{Selenium} junto a \textbf{JUnit} para realizar las pruebas funcionales, contra el código a subir a main.
                         \item Ejecuta \textbf{Owasp ZAP} como consultor de seguridad, en modalidad de solo reporte, no corta el flujo.
-                        \item Ejecuta \textbf{JMeter} con metricas ligeras para cada pull request a la rama main.
-                        \item Ejecutar \textbf{JMeter} con carga real antes de publicar artefactos
+                        \item Ejecuta \textbf{JMeter} con carga creciente en dos grupos:
+                              100/150 y 200/300 usuarios, con contenedores limitados por
+                              Docker Compose.
+                        \item Publica los reportes de rendimiento (HTML, Markdown, CSV y
+                              JSON) antes de habilitar la fusión; no se ejecuta en AWS.
                     \end{itemize}
           \end{itemize}
 \end{itemize}
@@ -260,11 +267,11 @@ transversalmente los siguientes criterios:
     \item \textbf{Apache JMeter}
           \begin{itemize}
               \item \textbf{Categoría:} Pruebas de Rendimiento, Carga y Estrés.
-              \item \textbf{Fundamento y Utilidad en Cuidarte+:} Simulación de escenarios de
-                    concurrencia de hasta 200 usuarios simultáneos sobre los servicios del
-                    backend, permitiendo evaluar tiempos de respuesta, rendimiento y
-                    estabilidad del sistema ante distintos niveles de demanda, especialmente
-                    en condiciones de alta concurrencia.
+              \item \textbf{Fundamento y Utilidad en Cuidarte+:} Simulación de carga
+                    creciente con perfiles de 100, 150, 200 y 300 usuarios sobre los
+                    servicios del backend. Los contenedores tienen límites de CPU, memoria
+                    y PIDs definidos con Docker Compose, lo que permite comparar tiempos de
+                    respuesta, errores y estabilidad sin crear infraestructura AWS.
               \item \textbf{Estándar / Normativa Asociada:} NFR-PERF-3 $\mid$ NFR-DIS-1 $\mid$ ISO/IEC 25010.
           \end{itemize}
     \item \textbf{Docker / Docker Compose}

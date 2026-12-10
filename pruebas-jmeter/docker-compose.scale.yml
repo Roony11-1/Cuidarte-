@@ -1,0 +1,27 @@
+# Límites exclusivos para la prueba de carga creciente.
+# Los resultados dependen de estos límites de contenedores, no de una instancia AWS.
+# Usar siempre en un proyecto Docker Compose aislado; no reemplaza límites productivos.
+services:
+  cuidarteplus-postgres-ev:
+    mem_limit: ${POSTGRES_MEMORY:-1g}
+    memswap_limit: ${POSTGRES_MEMORY_SWAP:-1g}
+    mem_reservation: ${POSTGRES_MEM_RESERVATION:-512m}
+    cpus: ${POSTGRES_CPUS:-1.0}
+    pids_limit: ${POSTGRES_PIDS_LIMIT:-512}
+    restart: "no"
+
+  cuidarteplus-backend-ev:
+    mem_limit: ${SUT_MEMORY:-1g}
+    memswap_limit: ${SUT_MEMORY_SWAP:-1g}
+    mem_reservation: ${SUT_MEM_RESERVATION:-512m}
+    cpus: ${SUT_CPUS:-2.0}
+    pids_limit: ${SUT_PIDS_LIMIT:-512}
+    restart: "no"
+    environment:
+      NODE_OPTIONS: "--max-old-space-size=${SUT_NODE_HEAP_MB:-512}"
+
+  cuidarteplus-frontend-ev:
+    mem_limit: ${FRONTEND_MEMORY:-256m}
+    cpus: ${FRONTEND_CPUS:-0.5}
+    pids_limit: ${FRONTEND_PIDS_LIMIT:-256}
+    restart: "no"

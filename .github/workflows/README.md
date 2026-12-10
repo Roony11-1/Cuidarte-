@@ -29,9 +29,10 @@ flowchart TD
     GateSel -->|Sí| Selenium[Entorno de pruebas Selenium<br/>Docker Compose + Maven]
     GateSel -->|No| GateJM
     Selenium -->|OK / Omitido| GateJM{¿Cambios en BE<br/>o JMeter?}
-    GateJM -->|Sí| JMeter[JMeter ligero PR<br/>Workflow reutilizable]
-    GateJM -->|No| FinPR([Fin validación PR])
-    JMeter --> FinPR
+    GateJM -->|Sí| JMeterA[JMeter 100 y 150<br/>contenedores limitados]
+    JMeterA --> JMeterB[JMeter 200 y 300<br/>contenedores limitados]
+    JMeterB --> FinPR([Fin validación PR])
+    GateJM -->|No| FinPR
 
     %% Rama Seguridad en paralelo
     GatePR -->|backend o frontend| ZAP[Ejecutar ZAP, DAST pasivo<br/>Docker Compose + OWASP ZAP]
@@ -54,7 +55,8 @@ flowchart TD
 | **Análisis Frontend** | `pull_request` | Cambios en `frontend` + Backend OK/Omitido | Ejecuta escaneo estático con SonarQube en `./FRONTEND/src` y valida el *Quality Gate*. |
 | **Entorno de pruebas Selenium** | `pull_request` | Cambios en `backend`, `frontend` o `selenium` | Levanta el entorno completo con Docker Compose (PostgreSQL, Backend, Frontend) y ejecuta pruebas E2E con JDK 21 y Maven. |
 | **Ejecutar ZAP, DAST pasivo** | `pull_request` | Cambios en `backend` o `frontend` | Corre en paralelo. Levanta el stack y realiza un escaneo pasivo de vulnerabilidades web contra `http://localhost:3333`. |
-| **JMeter ligero (PR)** | `pull_request` | Cambios en `backend` o `jmeter` | Invoca el workflow reutilizable `jmeter-pr.yml` para pruebas básicas de carga tras pasar Selenium. |
+| **JMeter escala 100 y 150** | `pull_request` | Cambios en `backend` o `jmeter` | Ejecuta los perfiles 100 y 150 con contenedores limitados por Docker Compose, tras pasar Selenium. |
+| **JMeter escala 200 y 300** | `pull_request` | Cambios en `backend` o `jmeter` + primer grupo terminado | Ejecuta los perfiles 200 y 300 con los mismos límites, después del grupo 100/150. |
 | **Publicar imágenes (BE/FE)** | `push` | Cambios en `backend` o `frontend` | Construye y sube las imágenes de producción de los servicios modificados. |
 
 ## Artefactos y Reportes Generados
@@ -63,6 +65,10 @@ Al finalizar la ejecución, el pipeline adjunta los siguientes reportes en la pe
 * **`sonar-analysis-results`**: Reportes de calidad de código en formato Markdown (`analysis_report.md`).
 * **`Selenium Results`**: Resultados de pruebas JUnit publicados directamente en el resumen del *Pull Request* (incluye logs de depuración si ocurre un fallo).
 * **`zap-baseline-html`**: Informe detallado en HTML con las alertas de seguridad detectadas por OWASP ZAP.
+* **`reporte-jmeter-100-150-<commit>`**: Reporte HTML de JMeter y resumen MD/CSV/JSON para 100 y 150 usuarios.
+* **`reporte-jmeter-200-300-<commit>`**: Reporte HTML de JMeter y resumen MD/CSV/JSON para 200 y 300 usuarios.
+
+Los reportes JMeter no usan AWS: se ejecutan sobre contenedores limitados por `compose` y sus métricas aparecen en el **Resumen Consolidado** del pull request.
 
 ## Requisitos y Variables de Entorno
 
