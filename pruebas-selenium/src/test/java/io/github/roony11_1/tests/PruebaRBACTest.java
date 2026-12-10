@@ -26,7 +26,7 @@ import io.github.roony11_1.base.BaseTest;
  *
  *
  */
-public class PruebaRBAC extends BaseTest
+public class PruebaRBACTest extends BaseTest
 {
     /**
      * AUT de seguridad: paciente con token válido <b>no</b> debe listar usuarios.

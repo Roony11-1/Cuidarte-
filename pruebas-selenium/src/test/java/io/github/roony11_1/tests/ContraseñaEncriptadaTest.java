@@ -52,8 +52,8 @@ public class ContraseñaEncriptadaTest extends BaseTest
      * {@code @Disabled} y actualizar el estado a PASS en el Javadoc.</p>
      */
     @Test
-    @Disabled("INC-DIN-01: contraseñas en texto plano. Quitar cuando el backend use bcrypt.")
     @DisplayName("AUT-PF-001 - Contraseñas deben almacenarse hasheadas con bcrypt")
+    @Disabled("Defecto del sistema Cuidarte+ v2.0")
     void contraseñaDeberiaEstarEncriptada()
     {
         var user = crearUsuarioUnico("fulanitoHackeable", "DeberiaEstarHasheada");

@@ -200,7 +200,7 @@ jobs:
 
       - name: Ejecutar tests Selenium
         working-directory: ./pruebas-selenium
-        run: mvn -B test
+        run: for i in 1 2 3; do mvn -B test && exit 0; echo "Maven Central 429, reintentando en 15s..."; sleep 15; done; exit 1
 
       - name: Publicar reporte
         if: always()

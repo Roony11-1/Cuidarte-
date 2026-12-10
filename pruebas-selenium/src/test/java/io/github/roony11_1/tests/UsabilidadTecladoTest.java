@@ -21,34 +21,21 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 import io.github.roony11_1.base.BaseTest;
 
 /**
- * GUS-PNF-003 · Verificación de flujo con teclado y legibilidad para adultos mayores.
+ * GUS-PNF-003 · Verificación de flujo con teclado y legibilidad (v2.0).
  *
  * <p>Requerimiento: NFR-USAB-1. Tipo: No funcional / Usabilidad y accesibilidad.
  * Viewport: 1366x768.</p>
  *
- * <p>Parte automatizada (este test) sobre login, listado de pacientes y
- * formulario de examen:</p>
+ * <p>Cambios respecto de la iteración anterior:</p>
  * <ul>
- *   <li>Recorrido del flujo solo con teclado (Tab, Shift+Tab, Enter, Espacio y
- *       flechas para el patrón ARIA de pestañas).</li>
- *   <li>Orden lógico de tabulación en cada pantalla.</li>
- *   <li>Foco visible: cada elemento alcanzado con Tab cumple {@code :focus-visible}.</li>
- *   <li>El login se completa y envía con teclado.</li>
+ *   <li>El listado general de pacientes ya no existe: la pantalla es un buscador por
+ *       RUT. El test del listado se reemplazó por el recorrido del buscador.</li>
+ *   <li>"Tipo de Examen" es ahora un Autocomplete (input con role=combobox).</li>
+ *   <li>La zona de carga dice "Arrastra archivos aquí" (plural).</li>
  * </ul>
  *
- * <p><b>Checklist manual (no automatizado en este test):</b></p>
- * <ul>
- *   <li><b>Contraste</b>: razón mínima 4.5:1 para texto normal y 3:1 para texto
- *       grande (WCAG 2.1 AA), medido con Colour Contrast Analyser o axe DevTools.</li>
- *   <li><b>Tamaño de fuente</b>: cuerpo legible para adultos mayores (≥16 px sin
- *       zoom), textos de ayuda ≥14 px y sin pérdida de contenido al 200 % de zoom.</li>
- *   <li><b>Legibilidad</b>: claridad del contenido, mensajes de error y textos de
- *       ayuda evaluados por una persona.</li>
- *   <li><b>Tamaño de objetivos</b>: controles de al menos 24x24 px (WCAG 2.2 AA)
- *       y, recomendado para adultos mayores, 44x44 px.</li>
- *   <li><b>Foco perceptible</b>: el indicador visual (anillo, borde o subrayado)
- *       debe ser claramente visible, no solo existir en el DOM.</li>
- * </ul>
+ * <p><b>Checklist manual (no automatizado):</b> contraste (4.5:1), tamaño de fuente
+ * (&ge;16 px), legibilidad, tamaño de objetivos (24x24 px mínimo) y foco perceptible.</p>
  */
 public class UsabilidadTecladoTest extends BaseTest
 {
@@ -83,7 +70,6 @@ public class UsabilidadTecladoTest extends BaseTest
 
         password.sendKeys("medico");
 
-        // Shift+Tab debe devolver el foco al campo anterior.
         pulsarShiftTab();
 
         assertEquals("nombre_usuario", driver.switchTo().activeElement().getAttribute("id"),
@@ -109,69 +95,41 @@ public class UsabilidadTecladoTest extends BaseTest
     }
 
     /**
-     * GUS-PNF-003 · El listado de pacientes y su pestaña de registro se recorren
-     * solo con teclado, y las acciones de la tabla son alcanzables con Tab.
+     * GUS-PNF-003 (v2.0) · El buscador de pacientes por RUT se completa solo con
+     * teclado: Tab hasta el campo, escribir el RUT, Tab hasta "Buscar" y Enter.
      */
     @Test
-    @DisplayName("GUS-PNF-003 · Listado de pacientes navegable solo con teclado")
-    void listadoPacientesNavegableConTeclado()
+    @DisplayName("GUS-PNF-003 · Búsqueda de paciente por RUT solo con teclado")
+    void busquedaPacientePorRutConTeclado()
     {
         login("medico", "medico");
 
         driver.get(BASE_URL + "/pacientes");
 
         new WebDriverWait(driver, Duration.ofSeconds(25)).until(
-            ExpectedConditions.elementToBeClickable(tab("Listar Pacientes")));
+            ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("input[placeholder^='Ej: 12']")));
 
-        WebElement tabListar = tabularHasta("pestaña 'Listar Pacientes'",
-            el -> esTab(el, "Listar Pacientes"), MAX_TABS);
+        WebElement campoRut = tabularHasta("campo 'Buscar por RUT'",
+            el -> "Ej: 12.345.678-9".equals(el.getAttribute("placeholder")), MAX_TABS);
 
-        assertEquals("true", tabListar.getAttribute("aria-selected"),
-            "La pestaña 'Listar Pacientes' debía estar seleccionada");
+        campoRut.sendKeys("11111111-1");
 
-        // Patrón ARIA de pestañas: las flechas mueven el foco, Enter/Espacio activan.
-        pulsar(Keys.ARROW_RIGHT);
+        WebElement botonBuscar = tabularHasta("botón 'Buscar'",
+            el -> "button".equals(el.getTagName()) && el.getText().contains("Buscar"), 3);
 
-        assertTrue(esTab(driver.switchTo().activeElement(), "Registrar Paciente"),
-            "La flecha derecha debía mover el foco a 'Registrar Paciente'. Activo: "
-                + describirActivo());
+        botonBuscar.sendKeys(Keys.ENTER);
 
-        WebElement tabRegistrar = driver.switchTo().activeElement();
+        // La ficha del paciente 11111111-1 (Juan Pérez en los datos de prueba)
+        new WebDriverWait(driver, Duration.ofSeconds(20)).until(
+            ExpectedConditions.textToBePresentInElementLocated(By.tagName("body"), "Juan"));
 
-        // Espacio también debe activar el control enfocado (patrón de botones).
-        tabRegistrar.sendKeys(Keys.SPACE);
+        WebElement registrar = tabularHasta("botón 'Registrar Paciente'",
+            el -> "button".equals(el.getTagName())
+                && el.getText().contains("Registrar Paciente"), MAX_TABS);
 
-        new WebDriverWait(driver, Duration.ofSeconds(15)).until(
-            ExpectedConditions.visibilityOfElementLocated(By.name("rut")));
-
-        WebElement rut = tabularHasta("campo 'RUT' del formulario de paciente",
-            el -> "rut".equals(el.getAttribute("name")), 10);
-
-        assertTrue(rut.isDisplayed(), "El campo RUT debía ser visible");
-
-        pulsarShiftTab();
-
-        assertTrue(esTab(driver.switchTo().activeElement(), "Registrar Paciente"),
-            "Shift+Tab debía volver a la pestaña 'Registrar Paciente'. Activo: "
-                + describirActivo());
-
-        // Volver al listado con flecha izquierda + Enter.
-        pulsar(Keys.ARROW_LEFT);
-        driver.switchTo().activeElement().sendKeys(Keys.ENTER);
-
-        new WebDriverWait(driver, Duration.ofSeconds(15)).until(
-            ExpectedConditions.visibilityOfElementLocated(By.cssSelector("table")));
-
-        WebElement accion = tabularHasta("botón de edición de un paciente",
-            el ->
-            {
-                String testId = el.getAttribute("data-testid");
-
-                return testId != null && testId.startsWith("button-cliente-editar-");
-            }, MAX_TABS);
-
-        assertTrue(accion.isDisplayed(),
-            "Las acciones de la tabla debían ser alcanzables con Tab");
+        assertTrue(registrar.isDisplayed(),
+            "El botón 'Registrar Paciente' debía ser alcanzable con Tab");
     }
 
     /**
@@ -200,14 +158,13 @@ public class UsabilidadTecladoTest extends BaseTest
 
         driver.switchTo().activeElement().sendKeys(Keys.ENTER);
 
-        // GET /pacientes y GET /tipo-examen demoran por el delay artificial.
+        // v2.0: "Tipo de Examen" es un Autocomplete (input con role=combobox)
         new WebDriverWait(driver, Duration.ofSeconds(30)).until(
             ExpectedConditions.visibilityOfElementLocated(
-                By.id("mui-component-select-tipo_examen_medico_id")));
+                By.cssSelector("form input[role='combobox']")));
 
-        tabularHasta("selector 'Tipo de Examen'",
-            el -> "mui-component-select-tipo_examen_medico_id".equals(
-                el.getAttribute("id")), 10);
+        tabularHasta("campo 'Tipo de Examen'",
+            el -> "combobox".equals(el.getAttribute("role")), 10);
 
         tabularHasta("selector 'Paciente'",
             el -> "mui-component-select-paciente_id".equals(
@@ -226,7 +183,7 @@ public class UsabilidadTecladoTest extends BaseTest
             el -> "notas".equals(el.getAttribute("name")), 5);
 
         WebElement dropzone = tabularHasta("zona de carga de documentos",
-            el -> el.getText().contains("Arrastra un archivo aquí"), 5);
+            el -> el.getText().contains("Arrastra archivos aquí"), 5);
 
         assertEquals("0", dropzone.getAttribute("tabindex"),
             "La zona de carga debía ser alcanzable con teclado (tabindex=0)");

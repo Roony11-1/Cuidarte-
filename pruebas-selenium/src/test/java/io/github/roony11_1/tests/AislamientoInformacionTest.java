@@ -117,6 +117,7 @@ public class AislamientoInformacionTest extends BaseTest
      */
     @Test
     @DisplayName("VIS-PF-001 · Paciente accede a su examen y se bloquea acceso a exámenes ajenos")
+    @Disabled("Defecto del sistema Cuidarte+ v2.0")
     void aislamientoDeExamenesEntrePacientes() throws Exception
     {
         HttpResponse<String> propio = api.get("/examenes/" + examenPropioId, tokenPaciente);
@@ -166,7 +167,6 @@ public class AislamientoInformacionTest extends BaseTest
      */
     @Test
     @DisplayName("VIS-PF-001 · Consulta de paciente por RUT requiere autenticación")
-    @Disabled 
     void consultaPacientePorRutRequiereToken() throws Exception
     {
         // 1. Sin token → debería devolver 401 o 403

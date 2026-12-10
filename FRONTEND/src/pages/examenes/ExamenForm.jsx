@@ -15,6 +15,7 @@ import {
   Box,
   IconButton,
   Paper,
+  Autocomplete,
 } from "@mui/material";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
 import UploadIcon from "@mui/icons-material/Upload";
@@ -44,7 +45,7 @@ const examenSchema = yup.object().shape({
   notas: yup.string().max(2000).optional(),
 });
 
-export default function ExamenForm({ onSuccess, examenId }) {
+export default function ExamenForm({ onSuccess, examenId, pacienteIdPreseleccionado }) {
   const { role } = useAuth();
   const [loading, setLoading] = useState(false);
   const [tiposExamen, setTiposExamen] = useState([]);
@@ -101,6 +102,11 @@ export default function ExamenForm({ onSuccess, examenId }) {
       ]);
       setTiposExamen(tiposRes.data || []);
       setPacientes(pacientesRes.data || []);
+      
+      // Si hay un paciente preseleccionado y no estamos editando, establecerlo
+      if (pacienteIdPreseleccionado && !examenId) {
+        formik.setFieldValue("paciente_id", pacienteIdPreseleccionado);
+      }
     } catch (error) {
       console.error("Error al cargar datos:", error);
     } finally {
@@ -140,7 +146,9 @@ export default function ExamenForm({ onSuccess, examenId }) {
     if (pendingFiles.length === 0 || !pacienteId) return;
 
     const formData = new FormData();
-    formData.append("documento", pendingFiles[0]);
+    pendingFiles.forEach((file) => {
+      formData.append("documentos", file);
+    });
     formData.append("examen_medico_id", examenIdToUse);
     formData.append("paciente_id", pacienteId);
 
@@ -151,13 +159,13 @@ export default function ExamenForm({ onSuccess, examenId }) {
           "Content-Type": "multipart/form-data",
         },
       });
-      toast.success("Documento subido exitosamente");
+      toast.success("Documentos subidos exitosamente");
       setPendingFiles([]);
       if (examenIdToUse) {
         loadDocumentos();
       }
     } catch {
-      toast.error("Error al subir documento");
+      toast.error("Error al subir documentos");
     } finally {
       setUploading(false);
     }
@@ -198,16 +206,14 @@ export default function ExamenForm({ onSuccess, examenId }) {
   };
 
   const onDrop = async (acceptedFiles) => {
-    if (acceptedFiles.length === 0) return;
-
-    // Si estamos creando un examen, guardar archivo en estado temporal
+    // Si estamos creando un examen, guardar archivos en estado temporal
     if (!examenId) {
       if (!formik.values.paciente_id) {
         toast.error("Debe seleccionar un paciente primero");
         return;
       }
-      setPendingFiles([acceptedFiles[0]]);
-      toast.success("Archivo listo para subir");
+      setPendingFiles((prev) => [...prev, ...acceptedFiles]);
+      toast.success(`${acceptedFiles.length} archivo(s) listo(s) para subir`);
       return;
     }
 
@@ -218,7 +224,9 @@ export default function ExamenForm({ onSuccess, examenId }) {
     }
 
     const formData = new FormData();
-    formData.append("documento", acceptedFiles[0]);
+    acceptedFiles.forEach((file) => {
+      formData.append("documentos", file);
+    });
     formData.append("examen_medico_id", examenId);
     formData.append("paciente_id", formik.values.paciente_id);
 
@@ -229,10 +237,10 @@ export default function ExamenForm({ onSuccess, examenId }) {
           "Content-Type": "multipart/form-data",
         },
       });
-      toast.success("Documento subido exitosamente");
+      toast.success("Documentos subidos exitosamente");
       loadDocumentos();
     } catch {
-      toast.error("Error al subir documento");
+      toast.error("Error al subir documentos");
     } finally {
       setUploading(false);
     }
@@ -246,10 +254,8 @@ export default function ExamenForm({ onSuccess, examenId }) {
     onDrop,
     accept: {
       "application/pdf": [".pdf"],
-      "image/jpeg": [".jpg", ".jpeg"],
-      "image/png": [".png"],
     },
-    multiple: false,
+    multiple: true,
     disabled: uploading || loading,
   });
 
@@ -285,26 +291,42 @@ export default function ExamenForm({ onSuccess, examenId }) {
           ) : (
             <form onSubmit={formik.handleSubmit}>
               <Stack spacing={3}>
-                <FormControl required>
-                  <InputLabel>Tipo de Examen</InputLabel>
-                  <Select
-                    name="tipo_examen_medico_id"
-                    value={formik.values.tipo_examen_medico_id}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    label="Tipo de Examen"
-                    error={
-                      formik.touched.tipo_examen_medico_id &&
-                      Boolean(formik.errors.tipo_examen_medico_id)
-                    }
-                  >
-                    {tiposExamen.map((tipo) => (
-                      <MenuItem key={tipo.id} value={tipo.id}>
-                        {tipo.nombre}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
+                <Autocomplete
+                  options={tiposExamen}
+                  getOptionLabel={(option) => option.nombre || ""}
+                  value={
+                    tiposExamen.find(
+                      (tipo) => tipo.id === formik.values.tipo_examen_medico_id
+                    ) || null
+                  }
+                  onChange={(event, newValue) => {
+                    formik.setFieldValue(
+                      "tipo_examen_medico_id",
+                      newValue ? newValue.id : ""
+                    );
+                  }}
+                  onBlur={() => {
+                    formik.setFieldTouched("tipo_examen_medico_id", true);
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Tipo de Examen"
+                      required
+                      error={
+                        formik.touched.tipo_examen_medico_id &&
+                        Boolean(formik.errors.tipo_examen_medico_id)
+                      }
+                      helperText={
+                        formik.touched.tipo_examen_medico_id &&
+                        formik.errors.tipo_examen_medico_id
+                      }
+                    />
+                  )}
+                  noOptionsText="No se encontraron tipos de examen"
+                  loading={loadingData}
+                  loadingText="Cargando tipos de examen..."
+                />
 
                 <FormControl required>
                   <InputLabel>Paciente</InputLabel>
@@ -410,8 +432,8 @@ export default function ExamenForm({ onSuccess, examenId }) {
                         sx={{ mb: 2 }}
                       >
                         {examenId
-                          ? "Sube el documento de resultado del examen médico"
-                          : "Selecciona el documento que deseas subir. Se subirá automáticamente al crear el examen."}
+                          ? "Sube las cartas múltiples de resultados de exámenes médicos"
+                          : "Selecciona los documentos que deseas subir. Se subirán automáticamente al crear el examen."}
                       </Typography>
 
                       {/* Dropzone para subir documentos */}
@@ -447,70 +469,75 @@ export default function ExamenForm({ onSuccess, examenId }) {
                         />
                         <Typography variant="h6" sx={{ mb: 1 }}>
                           {isDragActive
-                            ? "Suelta el archivo aquí"
+                            ? "Suelta los archivos aquí"
                             : uploading
-                            ? "Subiendo documento..."
-                            : "Arrastra un archivo aquí"}
+                            ? "Subiendo documentos..."
+                            : "Arrastra archivos aquí"}
                         </Typography>
                         <Typography variant="body2" color="text.secondary">
-                          o haz clic para seleccionar un archivo
+                          o haz clic para seleccionar archivos
                         </Typography>
                         <Typography
                           variant="caption"
                           color="text.secondary"
                           sx={{ mt: 1, display: "block" }}
                         >
-                          Formatos permitidos: PDF, JPG, PNG (máximo 10MB)
+                          Solo se permiten archivos PDF (máximo 10MB por archivo)
                         </Typography>
                       </Box>
 
-                      {/* Archivo pendiente (durante creación) */}
+                      {/* Lista de archivos pendientes (durante creación) */}
                       {!examenId && pendingFiles.length > 0 && (
                         <Box sx={{ mt: 3 }}>
                           <Typography
                             variant="subtitle1"
                             sx={{ fontWeight: 600, mb: 2 }}
                           >
-                            Archivo listo para subir
+                            Archivos listos para subir ({pendingFiles.length})
                           </Typography>
-                          <Paper
-                            sx={{
-                              p: 2,
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              "&:hover": {
-                                bgcolor: "action.hover",
-                              },
-                            }}
-                          >
-                            <Stack
-                              direction="row"
-                              spacing={2}
-                              alignItems="center"
-                              sx={{ flex: 1 }}
-                            >
-                              <DescriptionIcon color="primary" />
-                              <Box sx={{ flex: 1 }}>
-                                <Typography variant="body1">
-                                  {pendingFiles[0].name}
-                                </Typography>
-                                <Typography
-                                  variant="caption"
-                                  color="text.secondary"
+                          <Stack spacing={1}>
+                            {pendingFiles.map((file, index) => (
+                              <Paper
+                                key={index}
+                                sx={{
+                                  p: 2,
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  "&:hover": {
+                                    bgcolor: "action.hover",
+                                  },
+                                }}
+                              >
+                                <Stack
+                                  direction="row"
+                                  spacing={2}
+                                  alignItems="center"
+                                  sx={{ flex: 1 }}
                                 >
-                                  {(pendingFiles[0].size / 1024 / 1024).toFixed(2)} MB
-                                </Typography>
-                              </Box>
-                            </Stack>
-                            <IconButton
-                              color="error"
-                              onClick={() => removePendingFile(0)}
-                              aria-label={`Eliminar ${pendingFiles[0].name}`}
-                            >
-                              <DeleteIcon />
-                            </IconButton>
-                          </Paper>
+                                  <DescriptionIcon color="primary" />
+                                  <Box sx={{ flex: 1 }}>
+                                    <Typography variant="body1">
+                                      {file.name}
+                                    </Typography>
+                                    <Typography
+                                      variant="caption"
+                                      color="text.secondary"
+                                    >
+                                      {(file.size / 1024 / 1024).toFixed(2)} MB
+                                    </Typography>
+                                  </Box>
+                                </Stack>
+                                <IconButton
+                                  color="error"
+                                  onClick={() => removePendingFile(index)}
+                                  aria-label={`Eliminar ${file.name}`}
+                                >
+                                  <DeleteIcon />
+                                </IconButton>
+                              </Paper>
+                            ))}
+                          </Stack>
                         </Box>
                       )}
 

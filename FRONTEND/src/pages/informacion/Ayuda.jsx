@@ -52,7 +52,7 @@ export default function Ayuda() {
     {
       pregunta: "¿Cómo subo documentos a un examen?",
       respuesta:
-        "Al editar un examen, encontrarás una sección de 'Documentos del Examen' donde puedes arrastrar y soltar archivos o hacer clic para seleccionarlos. Los formatos permitidos son PDF, JPG y PNG.",
+        "Al editar un examen, encontrarás una sección de 'Documentos del Examen' donde puedes arrastrar y soltar archivos o hacer clic para seleccionarlos. Solo se permiten archivos en formato PDF.",
     },
     {
       pregunta: "¿Puedo editar un examen después de crearlo?",

@@ -147,7 +147,7 @@ public class ApiClient
         }
 
         escribir(body, "--" + boundary + "\r\n");
-        escribir(body, "Content-Disposition: form-data; name=\"documento\"; filename=\""
+        escribir(body, "Content-Disposition: form-data; name=\"documentos\"; filename=\""
             + archivo.getFileName() + "\"\r\n");
         escribir(body, "Content-Type: application/pdf\r\n\r\n");
         body.write(contenido);
