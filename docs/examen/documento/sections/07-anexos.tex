@@ -63,10 +63,10 @@
           punta.
     \item \textbf{Impacto:} Medio
     \item \textbf{Caso Asociado:} AUT-PNF-001
-    \item \textbf{Acción Preventiva (Enfoque en el Plan):} Ejecutar pruebas de carga simulando
-          200 usuarios concurrentes ($<$ 2.0s).
-    \item \textbf{Técnica / Herramienta:} Pruebas de rendimiento y estrés / Autocannon / Postman
-          Runner.
+    \item \textbf{Acción Preventiva (Enfoque en el Plan):} Ejecutar la prueba de carga con
+          JMeter en perfiles de 100, 150, 200 y 300 usuarios concurrentes, con
+          contenedores limitados por Docker Compose.
+    \item \textbf{Técnica / Herramienta:} Pruebas de rendimiento y estrés / Apache JMeter.
     \item \textbf{Requerimiento / Norma Asociada:} NFR-PERF-3 $\mid$ NFR-DIS-1
 \end{itemize}
 

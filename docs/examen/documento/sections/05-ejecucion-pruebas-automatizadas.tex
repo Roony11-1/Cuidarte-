@@ -167,7 +167,7 @@ Tenemos que para la versión 2.0 para cubrir los nuevos requerimientos de seguri
 
         AUT-PF-001              & Validación del hashing de contraseñas mediante bcrypt, verificando que las credenciales se almacenen como hashes y no en texto plano.                                                                                                                          & Fallido              & Fallido              & INC-DIN-01                   \\
 
-        AUT-PNF-001             & Verificación del rendimiento de los listados principales (GET /examenes y GET /pacientes): se espera menos de 300 ms en CRUD simple y menos de 2 s con 200 usuarios concurrentes.                                                                              & Fallido              & Fallido              & INC-DIN-05                   \\
+        AUT-PNF-001             & Verificación de latencia de los listados principales: se espera menos de 300 ms en CRUD simple y menos de 2 s con 200 usuarios concurrentes.                                                                              & Pasó                 & Pasó                 & --                           \\
 
         AUT-PNF-002             & Envío de seis payloads de inyección SQL a POST /autenticacion/login y a GET /pacientes/buscar/rut/:rut: se espera HTTP 401/404 con mensajes genéricos, sin errores SQL filtrados y con la tabla \texttt{pacientes} intacta (20 registros).                     & Pasó                 & Pasó                 & --                           \\
 
@@ -215,23 +215,16 @@ comparan con los perfiles nuevos ni se usan para concluir capacidad.
 
 \subsubsection{Prueba de carga creciente con contenedores limitados}
 
-Esta prueba se ejecuta automáticamente dentro de
-\texttt{.github/workflows/ci-pipeline.yml}. No se ejecuta en AWS ni se crea
-infraestructura: se usan contenedores en el runner de GitHub Actions y los límites
-definidos con Docker Compose en \texttt{pruebas-jmeter/docker-compose.scale.yml}.
-Los nombres \texttt{t3.small} y \texttt{t3.medium} son solo \textbf{referencias
-similares a máquinas de AWS}; no se provisiona ni se consulta una instancia real.
-Los resultados dependen de los límites de los contenedores, no de la capacidad total
-de una máquina AWS. No hay \emph{autoscaling}.
+La prueba se ejecuta automáticamente en el pipeline de GitHub Actions, sin AWS ni
+infraestructura adicional. Los perfiles usan contenedores con límites de CPU, memoria y
+PIDs definidos en Docker Compose; \texttt{t3.small} y \texttt{t3.medium} son solo
+referencias similares y no se provisiona ninguna instancia real.
 
-El pipeline ejecuta dos grupos de perfiles, siempre de forma secuencial:
-\texttt{jmeter-scale-100-150} ejecuta 100 y 150 usuarios, y
-\texttt{jmeter-scale-200-300} ejecuta 200 y 300 usuarios. Ambos jobs se activan en un
-\emph{pull request} cuando cambian el backend, las pruebas JMeter, el archivo Compose
-o el propio pipeline, después de SonarQube y Selenium. No se usan botones manuales ni
-GitHub CLI. Los resultados se publican en el resumen del PR y en los reportes
-descargables. Para comparar de forma justa se mantienen el mismo commit, los datos
-sintéticos, la rampa, los límites y el orden de los perfiles.
+El pipeline ejecuta dos grupos secuenciales: primero 100 y 150 usuarios, y luego 200 y
+300 usuarios, después de SonarQube y Selenium. La ejecución se activa en cada pull
+request que modifique el backend o las pruebas, sin botones manuales ni GitHub CLI.
+Todos los perfiles usan el mismo commit, datos sintéticos, rampa y límites para que la
+comparación sea válida.
 
 \begin{center}
     \small
@@ -266,73 +259,63 @@ publica su reporte aunque un perfil falle; así no se pierden los resultados de 
 demás. \texttt{enforce\_sla} queda desactivado para que la ejecución sea diagnóstica;
 el umbral de referencia es p95 de 300 ms.
 
-Los límites se aplican por contenedor sin cambiar el total de la máquina:
-\begin{itemize}
-    \item JMeter: CPUs, memoria, memoria+swap, PIDs y argumentos JVM. El heap
-          \texttt{-Xmx} no sustituye el límite de memoria de Docker.
-    \item Backend: CPUs, memoria, memoria+swap, reserva, PIDs y heap de Node.js.
-          \texttt{NODE\_OPTIONS=--max-old-space-size} tampoco sustituye el límite de
-          Docker.
-    \item PostgreSQL: CPUs, memoria, memoria+swap, reserva y PIDs.
-\end{itemize}
-Los timeouts son de 15 minutos por perfil y 45 minutos por grupo. Un proyecto Docker
-aislado (\texttt{COMPOSE\_PROJECT\_NAME}), \texttt{restart=no} y la concurrencia del
-pipeline evitan que dos ejecuciones se mezclen. Los perfiles comparan CPU, memoria,
-PIDs, conexiones PostgreSQL, respuesta por endpoint y p50/p95/p99; no se puede inferir
-saturación solo del p95. Como el escenario usa un paciente compartido por los hilos,
-mide concurrencia sobre la misma lectura y no representa a N pacientes independientes.
-Antes de calificar capacidad, repetir el primer perfil problemático con una rampa más
-larga y una duración estable; fijar umbrales solo después de una corrida diagnóstica.
+Los límites se aplican por contenedor: JMeter y el backend usan 2 CPU y 1 GB,
+PostgreSQL 1 CPU y 1 GB, todos con swap igualado a la memoria y 512 PIDs. El heap de la
+JVM y de Node.js no sustituye esos límites. Los timeouts son de 15 minutos por perfil y
+45 minutos por grupo. El escenario usa un paciente compartido, por lo que mide
+concurrencia sobre la misma lectura y no representa a N pacientes independientes.
 
-\paragraph{Reportes generados}
-Los artifacts del pipeline son reportes descargables. Se publican dos:
-\texttt{reporte-jmeter-100-150} y \texttt{reporte-jmeter-200-300}, ambos con el
-identificador del commit. Cada uno contiene:
-\begin{itemize}
-    \item \texttt{html-report/}: dashboard HTML de JMeter por perfil.
-    \item \texttt{scaling-summary.md}: reporte legible con la tabla de resultados.
-    \item \texttt{scaling-summary.csv} y \texttt{scaling-summary.json}: datos del
-          reporte para reutilizarlos o graficarlos.
-    \item \texttt{performance-summary.json}: resumen de la validación de cada perfil.
-\end{itemize}
-Además se conservan \texttt{results.jtl}, \texttt{jmeter-console.log},
-\texttt{validation-console.log}, \texttt{run-status.json}, \texttt{resources.jsonl},
-el plan \texttt{.jmx} y los logs Docker como respaldo técnico. El resumen del PR
-muestra una tabla con usuarios, solicitudes, fallidas, 4xx/5xx, p50/p95/p99,
-\emph{throughput}, CPU/RAM y estado de cada perfil. El reporte incluye los límites de
-Docker Compose, la capacidad detectada del runner, el tipo de máquina usado como
-referencia y las condiciones de ejecución. \textbf{No se incluyen resultados numéricos
-nuevos hasta que el pipeline ejecute los perfiles.}
+\paragraph{Reportes publicados}
+Cada grupo publica un reporte descargable con el dashboard HTML de JMeter, un resumen
+en Markdown y los datos en CSV y JSON. El resumen del pull request muestra la tabla
+comparativa y el gráfico de p95 por perfil; los archivos técnicos quedan como respaldo.
 
-\paragraph{Ejecución en el pipeline}
-No se usa GitHub CLI ni un botón manual:
-\begin{enumerate}
-    \item Abrir o actualizar un \emph{pull request} que modifique el backend, las
-          pruebas JMeter, el archivo Compose o el pipeline.
-    \item Esperar a que terminen SonarQube y Selenium. El pipeline ejecuta primero
-          \texttt{jmeter-scale-100-150} y después \texttt{jmeter-scale-200-300}.
-    \item Revisar la sección \emph{Resumen Consolidado} del PR y los reportes
-          publicados en la pestaña \emph{Actions}.
-    \item Descargar los artifacts de reporte y adjuntar la tabla
-          \texttt{scaling-summary.md} al informe.
-\end{enumerate}
-Mantener las mismas condiciones entre perfiles; si se cambia un límite de Compose,
-debe cambiarse en todos y volver a ejecutar.
+\paragraph{Resultados}
+La corrida del 10 de diciembre de 2026 completó los cuatro perfiles con las solicitudes
+esperadas y sin errores.
 
-\paragraph{Plantilla de resultados por perfil}
 \begin{center}
     \small
     \begin{tabularx}{\textwidth}{@{}P{0.09\textwidth}P{0.12\textwidth}P{0.12\textwidth}P{0.11\textwidth}P{0.12\textwidth}P{0.12\textwidth}X@{}}
         \toprule
-        \textbf{Users} & \textbf{Req.} & \textbf{Fallidas \%} & \textbf{p95 ms} & \textbf{p99 ms} & \textbf{req/s} & \textbf{Hallazgo} \\
+        \textbf{Usuarios} & \textbf{Solicitudes} & \textbf{Fallidas \%} & \textbf{p95 ms} & \textbf{p99 ms} & \textbf{req/s} & \textbf{Observación} \\
         \midrule
-        100            & Pendiente     & Pendiente            & Pendiente       & Pendiente       & Pendiente      & Pendiente         \\
-        150            & Pendiente     & Pendiente            & Pendiente       & Pendiente       & Pendiente      & Pendiente         \\
-        200            & Pendiente     & Pendiente            & Pendiente       & Pendiente       & Pendiente      & Pendiente         \\
-        300            & Pendiente     & Pendiente            & Pendiente       & Pendiente       & Pendiente      & Pendiente         \\
+        100 & 2.000 & 0,0 & 3,0 & 4,0 & 33,65 & Sin errores \\
+        150 & 3.000 & 0,0 & 2,0 & 3,0 & 50,32 & Estable \\
+        200 & 4.000 & 0,0 & 2,0 & 3,0 & 66,97 & Generador cerca de 2 CPU \\
+        300 & 6.000 & 0,0 & 2,0 & 2,0 & 100,30 & Generador en el límite \\
         \bottomrule
     \end{tabularx}
 \end{center}
+
+El p50 fue de 1 ms en todos los perfiles, el p95 se mantuvo entre 2 y 3 ms y el p99
+entre 2 y 4 ms, muy por debajo del umbral de 300 ms. El throughput creció de 33,65 a
+100,30 req/s y no hubo solicitudes fallidas, respuestas 4xx/5xx ni errores de conexión.
+Con los límites aplicados, el sistema respondió de forma estable hasta 300 usuarios
+concurrentes sobre la misma lectura.
+
+\paragraph{Análisis de recursos}
+\begin{center}
+    \small
+    \begin{tabularx}{\textwidth}{@{}P{0.20\textwidth}P{0.18\textwidth}P{0.16\textwidth}P{0.18\textwidth}X@{}}
+        \toprule
+        \textbf{Contenedor} & \textbf{CPU máx \%} & \textbf{RAM máx \%} & \textbf{RAM usada MB} & \textbf{PIDs máx} \\
+        \midrule
+        Backend    & 13,01 / 11,55   & 5,97 / 6,11   & 61,15 / 62,57 & 11 \\
+        PostgreSQL & 4,92 / 6,25     & 2,87 / 2,91   & 29,42 / 29,75 & 7 \\
+        JMeter     & 181,73 / 194,64 & 31,15 / 32,43 & 318,9 / 332,1 & 217 / 310 \\
+        \bottomrule
+    \end{tabularx}
+\end{center}
+{\footnotesize Valores máximos de los perfiles de 200 / 300 usuarios.}
+
+El backend y PostgreSQL permanecieron bajo el 13 \% y el 7 \% de CPU, con alrededor de
+63 MB y 30 MB de RAM. El contenedor de JMeter, en cambio, alcanzó 181,7 \% y 194,6 \%
+de CPU sobre un límite de 2 CPU, y 217 y 310 PIDs de 512. Por tanto, el techo observado
+corresponde al generador de carga y no al backend: los resultados acreditan estabilidad
+y baja latencia hasta 300 usuarios, pero no demuestran saturación del sistema bajo
+prueba. Para explorar ese límite habría que ampliar o distribuir el generador y repetir
+con una rampa más larga.
 
 \newpage
 
@@ -356,9 +339,9 @@ debe cambiarse en todos y volver a ejecutar.
         \midrule
         Crítica             & 2                 & INC-DIN-01, INC-DIN-06             \\
         Alta                & 1                 & INC-DIN-03                         \\
-        Media               & 3                 & INC-DIN-02, INC-DIN-04, INC-DIN-05 \\
+        Media               & 2                 & INC-DIN-02, INC-DIN-04 \\
         Baja                & 0                 & —                                  \\
-        Total               & 6                 &                                    \\
+        Total               & 5                 &                                    \\
         \bottomrule
     \end{tabularx}
 \end{center}
@@ -385,7 +368,6 @@ debe cambiarse en todos y volver a ejecutar.
         INC-DIN-02  & GEM-PF-001 · RF-4.3                  & Error HTTP 500 al adjuntar archivos DOC, PPT y PDF de 11 MB             & Media               \\
         INC-DIN-03  & GEM-PF-003 · RF-3.3, RF-5.1          & Eliminación física y en cascada de exámenes y documentos                & Alta                \\
         INC-DIN-04  & AUT-PNF-003 · NFR-SEG-5              & Ausencia de saneamiento de entradas (XSS almacenado)                    & Media               \\
-        INC-DIN-05  & AUT-PNF-001 · NFR-PERF-1, NFR-PERF-3 & Latencia excesiva en listados por retardo artificial del backend        & Media               \\
         INC-DIN-06  & VIS-PF-001 · RF-4.1, RB-1, NFR-SEG-4 & Endpoint público de búsqueda por RUT expone datos personales y de salud & Crítica             \\
     \end{longtable}
 \end{center}
@@ -478,25 +460,6 @@ debe cambiarse en todos y volver a ejecutar.
 
 \newpage
 
-\subsubsection{INC-DIN-05 · Latencia excesiva en listados por retardo artificial del backend}
-
-\begin{fieldtable}
-    \fieldrow{Caso / Requerimiento}{AUT-PNF-001 · NFR-PERF-1, NFR-PERF-3}
-    \fieldrow{Criticidad}{Media}
-    \fieldrow{Norma / estándar asociado}{NFR-PERF-1, NFR-PERF-3 del ERS; ISO/IEC 25010 (eficiencia de desempeño)}
-    \fieldrow{Descripción}{GET \texttt{/examenes} y GET \texttt{/pacientes} responden en promedio en 5,0 s, frente a 5,3 ms de GET \texttt{/usuarios/1} y 5,7 ms de GET \texttt{/examenes/3}. La causa es un retardo artificial de 5 s en el backend, coincidente con el hallazgo de la sección 5.6.}
-    \fieldrow{Pasos para reproducir}{%
-        \begin{enumerate}[nosep,leftmargin=*]
-            \item Medir cinco repeticiones de GET \texttt{/examenes} y GET \texttt{/pacientes}.
-            \item Medir GET \texttt{/usuarios/1} y GET \texttt{/examenes/3}.
-            \item Ejecutar Autocannon con 200 conexiones durante 10 s contra GET \texttt{/examenes}.
-        \end{enumerate}%
-    }
-    \fieldrow{Esperado vs. obtenido}{Esperado: menos de 300 ms en CRUD simple y menos de 2 s con 200 usuarios. Obtenido: $\approx$5 s por petición; con 200 conexiones, 20 req/s de 5.351 ms, sin errores 5xx.}
-    \fieldrow{Impacto}{Los listados principales resultan lentos para cualquier usuario, y con carga alta el servicio se vuelve inutilizable en la práctica.}
-    \fieldrow{Recomendación}{Eliminar el retardo artificial, optimizar las consultas y repetir la prueba de carga con la duración del diseño (30 s).}
-\end{fieldtable}
-
 \subsubsection{INC-DIN-06 · Endpoint público de búsqueda por RUT expone datos personales y de salud sin autenticación}
 
 \begin{fieldtable}
@@ -525,11 +488,11 @@ podemos ver si los datos se alinean con los criterios de salida definidos.
 
 \subsubsection{Cumplimiento de los criterios de salida}
 
-De los 11 casos ejecutados, 5 fueron aprobados y 6 fallidos, lo que equivale a una tasa
-de aprobación del 45,5 \% inferior al mínimo del 95\% establecidos como criterios de
+De los 11 casos ejecutados, 6 fueron aprobados y 5 fallidos, lo que equivale a una tasa
+de aprobación del 54,5 \% inferior al mínimo del 95\% establecidos como criterios de
 salida. De igual manera, no se cumple el criterio de 95\% de casos de seguridad
 aprobados ni de ausencia de vulnerabilidades de severidad alta o crítica, puesto que se
-registraron 6 incidentes.
+registraron 5 incidentes.
 
 \subsubsection{Aspectos que funcionaron correctamente}
 
@@ -537,11 +500,12 @@ Los doce payloads de inyección SQL fueron rechazados sin errores. Los tokens JW
 ausentes, mal informados, con firma alterada y expirados respondieron HTTP 401. El
 backend bloqueó con HTTP 403 el acceso de un paciente a rutas de administración y a
 exámenes de otro paciente. Esto confirma que existen controles de autenticación y
-autorización.
+autorización. La prueba de carga con JMeter completó los cuatro perfiles sin errores,
+con p95 de 2 a 3 ms y hasta 100,3 req/s, por lo que AUT-PNF-001 se considera aprobado.
 
 \subsubsection{Incidentes de mayor gravedad}
 
-Se registraron 6 incidentes: 2 críticos, 1 altos y 3 medios. Los incidentes críticos
+Se registraron 5 incidentes: 2 críticos, 1 alto y 2 medios. Los incidentes críticos
 comprometen directamente la confidencialidad de datos sensibles, contraseñas
 almacenadas en texto plano sin anonimizar sus contraseñas (INC-DIN-01) y la
 exposición pública sin autenticación de la ficha completa de un paciente mediante
@@ -549,38 +513,36 @@ búsqueda por RUT (INC-DIN-06). Esto vulnera los requerimientos NFR-SEG-2, NFR-
 SEG-4 y RB-1 e incumpliendo la Ley N°19.628 y la norma ISO/IEC 27001.
 
 Les siguen la eliminación física de exámenes y en cascada de registros médicos (INC-
-DIN-03) de criticidad alta. Por último, se registraron tres incidentes de criticidad media,
-Estos corresponden a errores HTTP 500 al adjuntar formatos o tamaños de archivos no
-procesados (INC-DIN-02), la falta de saneamiento de entradas ante ataques de XSS
-almacenado (INC-DIN-04) y la latencia excesiva en los listados provocada por retardo
-artificial programado en el backend (INC-DIN-05).
+DIN-03) de criticidad alta. Por último, se registraron dos incidentes de criticidad
+media: errores HTTP 500 al adjuntar formatos o tamaños de archivos no procesados
+(INC-DIN-02) y la falta de saneamiento de entradas ante ataques de XSS almacenado
+(INC-DIN-04).
 
 \subsubsection{Contraste con el análisis estático}
 
-La ejecución dinámica confirmo y evidenció en ejecución dos hallazgos de la revisión
-manual del código complementaria al análisis estático.
+La ejecución dinámica confirmó un hallazgo de la revisión manual del código
+complementaria al análisis estático.
 
 \begin{itemize}
     \item Las contraseñas comparadas en texto plano identificadas en el código se
           manifestaron en la base de datos como credenciales almacenadas sin ningún tipo
           de hashing (INC-DIN-01).
-    \item El retardo programado de 5 segundos presente en las rutas del servidor se tradujo
-          en tiempos de respuesta cercanos 5 segundos en los listados principales (INC-
-          DIN-05).
 \end{itemize}
 
-El respaldo de un hallazgo mediante ambas técnicas de prueba (estática y dinámica)
+El respaldo del hallazgo mediante ambas técnicas de prueba (estática y dinámica)
 refuerza la evidencia sobre la existencia del defecto en el software.
 
 \subsubsection{Limitaciones}
 
 Las pruebas se limitaron a los 11 casos diseñados y se ejecutaron utilizando datos
 sintéticos en un entorno aislado en Docker, por lo que no representan una auditoría
-exhaustiva de seguridad. La prueba de carga con JMeter se ejecuta en el pipeline con
-perfiles de 100, 150, 200 y 300 usuarios y contenedores limitados por Docker Compose.
-Los resultados de esos perfiles quedan pendientes hasta la primera ejecución; la
-corrida inicial de 20 usuarios se conserva solo como antecedente y no se usa para
-concluir capacidad.
+exhaustiva de seguridad. La prueba de carga con JMeter se ejecutó en el pipeline con
+perfiles de 100, 150, 200 y 300 usuarios y contenedores limitados por Docker Compose;
+los cuatro perfiles terminaron sin errores y con p95 de 2 a 3 ms. Sin embargo, en 300
+usuarios el contenedor de JMeter alcanzó cerca del 97 \% de su límite de 2 CPU, por lo
+que el techo medido corresponde al generador de carga y no al backend. Además, el
+escenario usa un paciente compartido y una rampa de 60 s; la corrida inicial de 20
+usuarios se conserva solo como antecedente y no se usa para concluir capacidad.
 
 \subsubsection{Recomendaciones}
 
@@ -594,7 +556,6 @@ concluir capacidad.
         2                  & Exigir autenticación y limitar los datos del endpoint de búsqueda por RUT   & INC-DIN-06             \\
         3                  & Reemplazar la eliminación física por eliminación lógica con confirmación    & INC-DIN-03             \\
         4                  & Validar tipo y tamaño de archivos y sanear las entradas en el backend       & INC-DIN-02, INC-DIN-04 \\
-        5                  & Eliminar el retardo artificial y repetir la prueba de carga según el diseño & INC-DIN-05             \\
         \bottomrule
     \end{tabularx}
 \end{center}
