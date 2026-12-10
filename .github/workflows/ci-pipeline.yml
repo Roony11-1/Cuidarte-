@@ -301,7 +301,6 @@ jobs:
       users: "100,150"
       artifact_prefix: reporte-jmeter-100-150
       runner_label: ubuntu-latest
-      machine_type: t3.medium
       loops: 10
       ramp_up_seconds: 60
       max_p95_ms: 300
@@ -326,7 +325,6 @@ jobs:
       users: "200,300"
       artifact_prefix: reporte-jmeter-200-300
       runner_label: ubuntu-latest
-      machine_type: t3.medium
       loops: 10
       ramp_up_seconds: 60
       max_p95_ms: 300

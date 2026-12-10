@@ -17,11 +17,6 @@ on:
         required: false
         default: ubuntu-latest
         type: string
-      machine_type:
-        description: Referencia similar a AWS; no crea ni usa una instancia AWS
-        required: false
-        default: t3.medium
-        type: string
       loops:
         description: Iteraciones por usuario; cada iteración hace dos GET
         required: false
@@ -149,7 +144,6 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: cuidarteplus-jmeter-scale
       RUNNER_LABEL: ${{ inputs.runner_label }}
-      MACHINE_TYPE: ${{ inputs.machine_type }}
       NODE_ENV: production
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

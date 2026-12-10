@@ -3,8 +3,7 @@
 Este directorio contiene la suite modular de pruebas de rendimiento de la API REST de
 **Cuidarte+**. La ejecución oficial es una **prueba de carga creciente con contenedores
 limitados por Docker Compose**, integrada automáticamente en el pipeline de GitHub
-Actions. No se ejecuta sobre AWS ni se crea infraestructura: los nombres `t3.small` y
-`t3.medium` son solo referencias similares.
+Actions. Corre en un runner estándar de GitHub Actions (`ubuntu-latest`); no se usa AWS.
 
 Los perfiles son `100`, `150`, `200` y `300` usuarios. Se ejecutan en dos grupos
 secuenciales:
@@ -86,15 +85,14 @@ preparación, la carga y la limpieza sean estrictamente secuenciales.
 Los perfiles usan `loops=10`, `ramp_up_seconds=60`, p95 de referencia `300 ms` y
 ejecución diagnóstica (`enforce_sla=false`). Los límites por contenedor son:
 
-| Contenedor | CPUs | RAM | RAM+swap | PIDs | Extra |
-| :--- | ---: | ---: | ---: | ---: | :--- |
-| JMeter | 2 | 1g | 1g | 512 | JVM `-Xms256m -Xmx512m` |
-| Backend | 2 | 1g | 1g | 512 | Node heap 512 MB |
-| PostgreSQL | 1 | 1g | 1g | 512 | Sin swap adicional |
+| Contenedor | CPUs | RAM | Uso |
+| :--- | ---: | ---: | :--- |
+| JMeter | 2 | 1 GB | Genera los usuarios virtuales. |
+| Backend | 2 | 1 GB | Atiende las peticiones de la API. |
+| PostgreSQL | 1 | 1 GB | Guarda y entrega los datos. |
 
-La suma es de aproximadamente 3 GB y debe caber en la memoria del runner. La memoria
-y el swap igualados evitan swap adicional. Los resultados dependen de estos límites,
-no de una instancia AWS. El campo `machine_type` se guarda solo como referencia.
+La suma es de aproximadamente 3 GB y debe caber en la memoria del runner. Los resultados
+dependen de estos límites, no de una instancia AWS. La prueba corre en `ubuntu-latest`.
 
 El validador filtra las muestras `PERF_*`, excluye `Setup_*` y `TearDown_*`, y revisa:
 

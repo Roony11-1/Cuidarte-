@@ -330,7 +330,7 @@ def render_markdown(summary: dict[str, Any]) -> str:
         "",
         f"Generado: `{summary['generated_at']}`",
         "",
-        "Los resultados se obtienen de los límites de CPU, memoria y PIDs definidos en Docker Compose. **No se ejecuta sobre AWS**: `t3.small` y `t3.medium` son solo referencias similares. Cada perfil usa el mismo backend, PostgreSQL, límites y datos sintéticos, y se ejecuta de forma secuencial.",
+        "Los resultados se obtienen de los límites de CPU y memoria definidos en Docker Compose. **No se ejecuta sobre AWS**: corre en el runner de GitHub Actions con contenedores limitados. Cada perfil usa el mismo backend, PostgreSQL, límites y datos sintéticos, y se ejecuta de forma secuencial.",
         "",
         "## Límites aplicados",
         "",

@@ -34,8 +34,8 @@ jobs:
         with:
           working_directory: docs/examen/documento
           root_file: informe.tex
-          compiler: xelatex
-          args: -interaction=nonstopmode -halt-on-error -file-line-error
+          compiler: latexmk
+          args: -xelatex -interaction=nonstopmode -halt-on-error
           extra_system_packages: fonts-liberation
 
       - name: Verificar PDF generado
