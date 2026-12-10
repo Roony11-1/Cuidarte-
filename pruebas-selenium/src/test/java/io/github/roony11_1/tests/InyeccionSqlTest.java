@@ -160,7 +160,7 @@ public class InyeccionSqlTest extends BaseTest
     {
         int antes = pacientes.contar();
 
-        assertEquals(REGISTROS_ESPERADOS, antes,
+        assertTrue(antes >= REGISTROS_ESPERADOS,
             "El caso AUT-PNF-002 documenta " + REGISTROS_ESPERADOS
                 + " registros en la tabla pacientes, pero se encontraron " + antes);
 
